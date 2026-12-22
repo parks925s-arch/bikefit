@@ -1004,11 +1004,11 @@
           }
           if (adj.spacerY !== 0) {
             const txt = `핸들 ${adj.spacerY > 0 ? '+' : ''}${adj.spacerY}mm`;
-            tags.push(`<g><rect x="330" y="54" width="96" height="24" rx="7" fill="#78350f" stroke="#fbbf24" stroke-width="1.5" /><text x="378" y="70" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">${txt}</text></g>`);
+            tags.push(`<g><rect x="330" y="24" width="96" height="24" rx="7" fill="#78350f" stroke="#fbbf24" stroke-width="1.5" /><text x="378" y="40" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">${txt}</text></g>`);
           }
           if (adj.stemLen !== 0) {
             const txt = `스템 ${adj.stemLen > 0 ? '+' : ''}${adj.stemLen}mm`;
-            tags.push(`<g><rect x="435" y="84" width="96" height="24" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5" /><text x="483" y="100" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${txt}</text></g>`);
+            tags.push(`<g><rect x="455" y="84" width="96" height="24" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5" /><text x="503" y="100" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${txt}</text></g>`);
           }
           callouts.innerHTML = tags.join('');
         });
