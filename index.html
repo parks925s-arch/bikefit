@@ -489,27 +489,27 @@
             <!-- 기존 안장 위치 (반투명 잔상) -->
             <g opacity="0.38" stroke="#cbd5e1" stroke-dasharray="4 3" fill="none">
               <line x1="251" y1="123" x2="233" y2="62" stroke-width="5" stroke-linecap="round" />
-              <path d="M207,58 Q233,62 261,58" stroke-width="6.5" stroke-linecap="round" />
+              <path d="M214,58 Q233,61 252,58" stroke-width="6.5" stroke-linecap="round" />
             </g>
 
             <!-- 이동하는 안장 그룹 (높이 & 앞뒤 애니메이션) -->
             <g id="svgSaddleGroup">
               <line id="svgSeatpost" x1="251" y1="123" x2="233" y2="62" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round" />
-              <path id="svgSaddle" d="M207,58 Q233,62 261,58" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" />
+              <path id="svgSaddle" d="M214,58 Q233,61 252,58" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" />
             </g>
 
-            <!-- 기존 스템/핸들 위치 (반투명 잔상, 스템 100mm ≈ 22px) -->
+            <!-- 기존 스템/핸들 위치 (반투명 잔상, 스템 100mm ≈ 22px, 리치 75mm ≈ 16.5px) -->
             <g opacity="0.38" stroke="#cbd5e1" stroke-dasharray="4 3" fill="none">
               <line x1="366" y1="104" x2="362" y2="91" stroke-width="4.5" stroke-linecap="round" />
               <line x1="362" y1="91" x2="384" y2="88" stroke-width="5" stroke-linecap="round" />
-              <path d="M384,88 C402,88 402,118 378,120" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M384,88 L400,88 C412,88 412,118 386,120" stroke-width="4.5" stroke-linecap="round" />
             </g>
 
             <!-- 이동하는 스템/스페이서/드롭바 그룹 -->
             <g id="svgCockpitGroup">
               <line id="svgSpacer" x1="366" y1="104" x2="362" y2="91" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
               <line id="svgStem" x1="362" y1="91" x2="384" y2="88" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round" />
-              <path id="svgHandlebar" d="M384,88 C402,88 402,118 378,120" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
+              <path id="svgHandlebar" d="M384,88 L400,88 C412,88 412,118 386,120" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
             </g>
 
             <!-- 동적 수치 배지들 (JS로 표시) -->
@@ -990,11 +990,11 @@
           const tags = [];
           if (adj.saddleY !== 0) {
             const txt = `안장 ${adj.saddleY > 0 ? '+' : ''}${adj.saddleY}mm`;
-            tags.push(`<g><rect x="115" y="34" width="96" height="24" rx="7" fill="#064e3b" stroke="#34d399" stroke-width="1.5" /><text x="163" y="50" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">${txt}</text></g>`);
+            tags.push(`<g><rect x="72" y="34" width="96" height="24" rx="7" fill="#064e3b" stroke="#34d399" stroke-width="1.5" /><text x="120" y="50" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">${txt}</text></g>`);
           }
           if (adj.saddleX !== 0) {
             const txt = `안장 ${adj.saddleX > 0 ? '앞+' : '뒤'}${adj.saddleX}mm`;
-            tags.push(`<g><rect x="115" y="64" width="96" height="24" rx="7" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1.5" /><text x="163" y="80" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${txt}</text></g>`);
+            tags.push(`<g><rect x="72" y="64" width="96" height="24" rx="7" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1.5" /><text x="120" y="80" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${txt}</text></g>`);
           }
           if (adj.spacerY !== 0) {
             const txt = `핸들 ${adj.spacerY > 0 ? '+' : ''}${adj.spacerY}mm`;
