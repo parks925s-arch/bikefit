@@ -189,6 +189,7 @@
               +1f
             </button>
             <select id="speedSelect" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="0.1">0.1x (극저속)</option>
               <option value="0.25">0.25x (초저속)</option>
               <option value="0.5" selected>0.5x (저속 권장)</option>
               <option value="1">1.0x (정상)</option>
@@ -385,6 +386,12 @@
           <span>선택 기준으로 피팅 조정 추천 보기</span>
         </button>
 
+        <!-- 페달링 효율 보기 버튼 -->
+        <button id="btnOpenPedalEfficiency" class="w-full py-2.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <span>⚡</span>
+          <span>페달링 효율 보기</span>
+        </button>
+
         <!-- 스냅샷 비교 버튼 -->
         <button id="btnOpenCompare" class="w-full py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
           <span>📊</span>
@@ -440,6 +447,29 @@
           </button>
           <button id="btnCloseFitAdviceBottom" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition">닫기</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 페달링 효율 진단 모달 -->
+  <div id="pedalEfficiencyModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span>⚡ 페달링 효율 진단 리포트</span>
+            <span id="pedalScoreBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">분석 대기</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">측정된 관절 각도 변화 폭(범위)과 안정성을 바탕으로 비효율적 습관을 진단합니다.</p>
+        </div>
+        <button id="btnClosePedalEfficiency" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+      <div id="pedalEfficiencyBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs">
+        <!-- JS로 렌더링 -->
+      </div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>※ 정확한 진단을 위해 관절 마커 부착 및 0.1x~0.5x 저속 분석을 권장합니다.</span>
+        <button id="btnClosePedalEfficiencyBottom" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition shrink-0">닫기</button>
       </div>
     </div>
   </div>
@@ -634,6 +664,12 @@
     const advicePresetBadge = document.getElementById('advicePresetBadge');
     const btnCloseFitAdvice = document.getElementById('btnCloseFitAdvice');
     const btnCloseFitAdviceBottom = document.getElementById('btnCloseFitAdviceBottom');
+    const btnOpenPedalEfficiency = document.getElementById('btnOpenPedalEfficiency');
+    const pedalEfficiencyModal = document.getElementById('pedalEfficiencyModal');
+    const pedalEfficiencyBody = document.getElementById('pedalEfficiencyBody');
+    const pedalScoreBadge = document.getElementById('pedalScoreBadge');
+    const btnClosePedalEfficiency = document.getElementById('btnClosePedalEfficiency');
+    const btnClosePedalEfficiencyBottom = document.getElementById('btnClosePedalEfficiencyBottom');
     const btnOpenFitVisual = document.getElementById('btnOpenFitVisual');
     const fitVisualModal = document.getElementById('fitVisualModal');
     const visualPresetBadge = document.getElementById('visualPresetBadge');
@@ -865,6 +901,132 @@
     });
     fitAdviceModal?.addEventListener('click', (e) => {
       if (e.target === fitAdviceModal) fitAdviceModal.classList.add('hidden');
+    });
+
+    // 페달링 효율 진단 리포트 생성 및 모달 이벤트
+    function buildPedalEfficiencyHTML() {
+      const ankleSt = angleStats.ankle;
+      const kneeSt = angleStats.knee;
+      const hipSt = angleStats.hip;
+      const torsoSt = angleStats.torso;
+
+      const hasData = ankleSt.current !== null || kneeSt.current !== null || hipSt.current !== null;
+      if (!hasData) {
+        if (pedalScoreBadge) {
+          pedalScoreBadge.textContent = '측정 데이터 없음';
+          pedalScoreBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600';
+        }
+        return `<div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-300 text-center">측정된 데이터가 부족합니다. 영상을 재생해 최소 2~3바퀴 이상 페달링을 측정한 뒤 다시 확인해 주세요.</div>`;
+      }
+
+      const ankleRange = (ankleSt.min !== Infinity && ankleSt.max !== -Infinity) ? (ankleSt.max - ankleSt.min) : null;
+      const torsoRange = (torsoSt.min !== Infinity && torsoSt.max !== -Infinity) ? (torsoSt.max - torsoSt.min) : null;
+      const kneeMax = kneeSt.countMax > 0 ? (kneeSt.sumMax / kneeSt.countMax) : (kneeSt.max !== -Infinity ? kneeSt.max : null);
+      const hipMin = hipSt.countMin > 0 ? (hipSt.sumMin / hipSt.countMin) : (hipSt.min !== Infinity ? hipSt.min : null);
+      const presetR = FIT_PRESETS[currentPresetKey].ranges;
+
+      let score = 95;
+      const issues = [];
+      const improvements = [];
+
+      // 1) 발목 흔들림 (Ankling 과다) 체크
+      if (ankleRange !== null) {
+        if (ankleRange > 30) {
+          score -= 22;
+          issues.push(`<b>발목 흔들림(Ankling) 과다 (${ankleRange.toFixed(1)}°):</b> 페달을 밟는 동안 발목이 크게 출렁입니다. 안장이 높거나 종아리 힘으로 페달을 쫓아가는 습관일 수 있습니다.`);
+          improvements.push('<b>안장 높이 점검 & 발바닥 수평 유지:</b> 안장을 3~5mm 낮춰보고, 페달을 밟을 때 뒤꿈치를 과하게 들지 말고 발바닥이 지면과 수평에 가깝게 유지되도록 의식해 보세요.');
+        } else if (ankleRange > 22) {
+          score -= 10;
+          issues.push(`<b>발목 움직임 다소 큼 (${ankleRange.toFixed(1)}°):</b> 중~고강도 페달링 시 종아리 피로가 누적될 수 있는 범위입니다.`);
+          improvements.push('<b>발목 안정화 연습:</b> 저강도 구간에서 발목을 부드럽게 고정하고 엉덩이·허벅지 큰 근육으로 밀어내는 감각을 익혀보세요.');
+        }
+      }
+
+      // 2) 상체 흔들림 (들썩임) 체크
+      if (torsoRange !== null) {
+        if (torsoRange > 8) {
+          score -= 18;
+          issues.push(`<b>상체 각도 흔들림 (${torsoRange.toFixed(1)}°):</b> 페달링할 때마다 어깨와 상체가 위아래로 들썩이며 다리 힘이 상체로 새고 있습니다.`);
+          improvements.push('<b>코어 힘 유지 & 가벼운 기어 사용:</b> 배꼽 아래 코어에 살짝 힘을 주어 상체를 고정하고, 케이던스를 높여 부드럽게 회전해 보세요.');
+        } else if (torsoRange > 5) {
+          score -= 8;
+          issues.push(`<b>미세한 상체 반동 (${torsoRange.toFixed(1)}°):</b> 힘을 줄 때 상체가 약간 따라 움직이는 경향이 있습니다.`);
+          improvements.push('<b>어깨 힘 빼기:</b> 핸들바를 꽉 쥐지 말고 팔꿈치를 살짝 굽힌 상태에서 상체 반동을 줄여보세요.');
+        }
+      }
+
+      // 3) 무릎 최대 신전각 (안장 높낮이 기반 비효율)
+      if (kneeMax !== null) {
+        if (kneeMax > presetR.kneeMax[1] + 2) {
+          score -= 15;
+          issues.push(`<b>하사점 과신전 (무릎 최대 ${kneeMax.toFixed(1)}°):</b> 안장이 높아 6시 방향에서 다리가 과하게 펴지고, 골반 바운싱(들썩임)을 유발할 수 있습니다.`);
+          improvements.push('<b>안장 높이 낮추기:</b> 우선 안장을 5mm 정도 낮춰 하사점에서의 부드러운 통과와 골반 안정성을 확보하세요.');
+        } else if (kneeMax < presetR.kneeMax[0] - 2) {
+          score -= 12;
+          issues.push(`<b>하사점 굴곡 과다 (무릎 최대 ${kneeMax.toFixed(1)}°):</b> 안장이 낮아 허벅지 앞쪽(대퇴사두근)에 피로가 집중되고 출력 효율이 떨어집니다.`);
+          improvements.push('<b>안장 높이 올리기:</b> 안장을 5mm 정도 높여 다리가 효율적으로 힘을 쓸 수 있는 구간을 넓혀보세요.');
+        }
+      }
+
+      // 4) 상사점 고관절 접힘 체크
+      if (hipMin !== null && hipMin < presetR.hipMin[0]) {
+        score -= 12;
+        issues.push(`<b>상사점 고관절 접힘 (골반 최소 ${hipMin.toFixed(1)}°):</b> 12시 방향을 지날 때 허벅지가 복부에 가깝게 접히며 부드러운 회전을 방해합니다.`);
+        improvements.push('<b>핸들바 높이/클릿 조정:</b> 핸들 스페이서를 추가하거나 클릿을 2~3mm 뒤쪽(미드풋)으로 옮겨 상사점 공간과 호흡 여유를 확보해 보세요.');
+      }
+
+      score = Math.max(40, Math.min(98, score));
+      const grade = score >= 85 ? '우수' : (score >= 70 ? '양호' : '보완 필요');
+      const badgeColor = score >= 85
+        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+        : (score >= 70 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-rose-500/20 text-rose-300 border-rose-500/30');
+
+      if (pedalScoreBadge) {
+        pedalScoreBadge.textContent = `${score}점 · ${grade}`;
+        pedalScoreBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeColor}`;
+      }
+
+      const overallSummary = score >= 85
+        ? '발목과 상체의 흔들림이 적고 관절 각도가 안정적입니다. 현재의 부드러운 페달링 리듬을 잘 유지하고 계십니다.'
+        : (score >= 70
+          ? '전반적인 페달링 밸런스는 양호하지만, 일부 구간에서 에너지 손실이 발생할 수 있는 흔들림이 감지되었습니다.'
+          : '관절의 과도한 흔들림이나 상하사점 비효율이 확인됩니다. 피팅 미세 조정과 페달링 교정을 함께 진행해 보세요.');
+
+      const issuesHtml = issues.length > 0
+        ? `<ul class="list-disc pl-4 space-y-1.5 text-slate-200 leading-relaxed">${issues.map(i => `<li>${i}</li>`).join('')}</ul>`
+        : `<p class="text-emerald-300">뚜렷한 비효율적 습관(발목 과다 흔들림, 상체 들썩임 등)이 감지되지 않았습니다.</p>`;
+
+      const improveHtml = improvements.length > 0
+        ? `<ul class="list-disc pl-4 space-y-1.5 text-slate-200 leading-relaxed">${improvements.map(i => `<li>${i}</li>`).join('')}</ul>`
+        : `<p class="text-slate-200">현재 포지션을 유지하면서 85~95 RPM의 일정한 케이던스로 한 발 페달링 드릴을 가볍게 병행해 보세요.</p>`;
+
+      return `
+        <div class="p-3.5 rounded-xl border border-sky-500/40 bg-sky-950/25 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white">1. 전반적인 페달링 효율</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900/70 text-sky-300">${score}점 (${grade})</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed">${overallSummary}</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-amber-500/40 bg-amber-950/20 flex flex-col gap-1.5">
+          <span class="font-bold text-amber-300">2. 발견된 비효율 및 습관</span>
+          ${issuesHtml}
+        </div>
+        <div class="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/20 flex flex-col gap-1.5">
+          <span class="font-bold text-emerald-300">3. 맞춤 개선 방안</span>
+          ${improveHtml}
+        </div>
+      `;
+    }
+
+    btnOpenPedalEfficiency?.addEventListener('click', () => {
+      if (pedalEfficiencyBody) pedalEfficiencyBody.innerHTML = buildPedalEfficiencyHTML();
+      pedalEfficiencyModal?.classList.remove('hidden');
+    });
+    btnClosePedalEfficiency?.addEventListener('click', () => pedalEfficiencyModal?.classList.add('hidden'));
+    btnClosePedalEfficiencyBottom?.addEventListener('click', () => pedalEfficiencyModal?.classList.add('hidden'));
+    pedalEfficiencyModal?.addEventListener('click', (e) => {
+      if (e.target === pedalEfficiencyModal) pedalEfficiencyModal.classList.add('hidden');
     });
 
     // 현재 측정값 기반 조정 수치(mm) 계산 헬퍼
