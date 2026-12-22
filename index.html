@@ -489,7 +489,13 @@
             <!-- 기존 안장 위치 (반투명 잔상) -->
             <g opacity="0.38" stroke="#cbd5e1" stroke-dasharray="4 3" fill="none">
               <line x1="251" y1="123" x2="233" y2="62" stroke-width="5" stroke-linecap="round" />
-              <path d="M222,58 Q233,60 244,58" stroke-width="6.5" stroke-linecap="round" />
+              <path d="M222,58 Q238,60 255,58" stroke-width="6.5" stroke-linecap="round" />
+            </g>
+
+            <!-- 이동하는 안장 그룹 (높이 & 앞뒤 애니메이션) -->
+            <g id="svgSaddleGroup">
+              <line id="svgSeatpost" x1="251" y1="123" x2="233" y2="62" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round" />
+              <path id="svgSaddle" d="M222,58 Q238,60 255,58" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" />
             </g>
 
             <!-- 이동하는 안장 그룹 (높이 & 앞뒤 애니메이션) -->
