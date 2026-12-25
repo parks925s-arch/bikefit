@@ -689,8 +689,10 @@
 
       if (!trackPeaks) return;
       const t = videoEl.currentTime || performance.now() / 1000;
-      const dt = 0.6; // 피크 방향 전환 임계값 완화 (상체·팔꿈치·목 감지 개선)
-      const peakConfirm = 1.2;
+      const isLargeJoint = (key === 'knee' || key === 'hip' || key === 'ankle');
+      const dt = isLargeJoint ? 2.0 : 0.6;
+      const peakConfirm = isLargeJoint ? 12.0 : 1.2;
+      const minInterval = isLargeJoint ? 0.45 : 0.22;
       if (st.lastVal !== null) {
         const diff = val - st.lastVal;
         if (st.trend === 0) {
@@ -698,13 +700,13 @@
           else if (diff < -dt) { st.trend = -1; st.localMin = val; }
         } else if (st.trend === 1) {
           if (val > st.localMax) st.localMax = val;
-          if (st.localMax - val > peakConfirm && (t - st.lastMaxTime) > 0.22) {
+          if (st.localMax - val > peakConfirm && (t - st.lastMaxTime) > minInterval) {
             st.sumMax += st.localMax; st.countMax++; st.lastMaxTime = t;
             st.trend = -1; st.localMin = val;
           }
         } else if (st.trend === -1) {
           if (val < st.localMin) st.localMin = val;
-          if (val - st.localMin > peakConfirm && (t - st.lastMinTime) > 0.22) {
+          if (val - st.localMin > peakConfirm && (t - st.lastMinTime) > minInterval) {
             st.sumMin += st.localMin; st.countMin++; st.lastMinTime = t;
             st.trend = 1; st.localMax = val;
           }
