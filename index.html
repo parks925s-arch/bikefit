@@ -1102,7 +1102,7 @@
               ${(saddleYDir !== 0 || saddleXDir !== 0) ? `
               <g opacity="0.3" stroke-dasharray="3 2">
                 <line x1="136.0" y1="62.7" x2="125.6" y2="26.4" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/>
-                <path d="M 115.6 26.4 Q 133.6 23.4 151.6 26.4 Q 153.6 28.4 149.6 29.4 L 117.6 29.4 Q 113.6 28.4 115.6 26.4 Z" fill="#94a3b8"/>
+                <path d="M 115.6 26.4 Q 129.3 23.4 142.9 26.4 Q 144.9 28.4 140.9 29.4 L 117.6 29.4 Q 113.6 28.4 115.6 26.4 Z" fill="#94a3b8"/>
               </g>` : ''}
               ${barDir !== 0 ? `
               <g opacity="0.3" stroke-dasharray="3 2">
@@ -1110,10 +1110,10 @@
                 <line x1="231.0" y1="37.2" x2="251.0" y2="36.2" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/>
                 <path d="M 251.0 36.2 L 260.0 36.2 C 268.0 36.2 269.5 41.5 268.5 48.0 C 267.5 53.5 263.5 56.8 256.5 57.2 L 245.5 58.2" fill="none" stroke="#94a3b8" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
               </g>` : ''}
-              <!-- 안장 & 싯포스트 (시트포스트 끝점 125.6 기준: 뒤쪽 짧게 10px / 앞쪽 길게 26px) -->
+              <!-- 안장 & 싯포스트 (시트포스트 끝점 125.6 기준: 뒤쪽 10px / 앞쪽 2/3인 17.3px) -->
               <g class="anim-guide-saddle">
                 <line x1="136.0" y1="62.7" x2="125.6" y2="26.4" stroke="${saddleColor}" stroke-width="4.2" stroke-linecap="round"/>
-                <path d="M 115.6 26.4 Q 133.6 23.4 151.6 26.4 Q 153.6 28.4 149.6 29.4 L 117.6 29.4 Q 113.6 28.4 115.6 26.4 Z" fill="${saddleYDir !== 0 || saddleXDir !== 0 ? '#34d399' : '#f8fafc'}"/>
+                <path d="M 115.6 26.4 Q 129.3 23.4 142.9 26.4 Q 144.9 28.4 140.9 29.4 L 117.6 29.4 Q 113.6 28.4 115.6 26.4 Z" fill="${saddleYDir !== 0 || saddleXDir !== 0 ? '#34d399' : '#f8fafc'}"/>
                 ${saddleBadge}
               </g>
               <!-- 스템 & 컴팩트 드롭바 -->
@@ -1236,44 +1236,166 @@
 
     function buildPedalEfficiencyHTML() {
       const r = FIT_PRESETS[currentPresetKey].ranges;
-      let score = 100;
-      const issues = [];
-      const tips = [];
+      const presetLabel = FIT_PRESETS[currentPresetKey].label;
 
       const ankleRng = stats.ankle.min !== Infinity ? stats.ankle.max - stats.ankle.min : null;
       const torsoRng = stats.torso.min !== Infinity ? stats.torso.max - stats.torso.min : null;
+      const kneeMin = stats.knee.countMin > 0 ? stats.knee.sumMin / stats.knee.countMin : (stats.knee.min !== Infinity ? stats.knee.min : null);
       const kneeMax = stats.knee.countMax > 0 ? stats.knee.sumMax / stats.knee.countMax : (stats.knee.max !== -Infinity ? stats.knee.max : null);
+      const kneeRom = (kneeMin !== null && kneeMax !== null) ? (kneeMax - kneeMin) : null;
       const hipMin = stats.hip.countMin > 0 ? stats.hip.sumMin / stats.hip.countMin : (stats.hip.min !== Infinity ? stats.hip.min : null);
+      const hipMax = stats.hip.countMax > 0 ? stats.hip.sumMax / stats.hip.countMax : (stats.hip.max !== -Infinity ? stats.hip.max : null);
+      const kopsAvg = pedalCrank9SamplesCm.length ? pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length : null;
 
-      if (ankleRng !== null && ankleRng > 22) { score -= 14; issues.push(`발목 흔들림이 큽니다 (변화 범위 ${ankleRng.toFixed(1)}°).`); tips.push('안장을 2~5mm 낮추거나 클릿을 뒤쪽(미드풋 방향)으로 조정해 보세요.'); }
-      if (torsoRng !== null && torsoRng > 5) { score -= 14; issues.push(`상체가 페달링마다 들썩입니다 (변화 범위 ${torsoRng.toFixed(1)}°).`); tips.push('코어에 가볍게 힘을 주고 케이던스 85~95rpm에서 상체를 고정하는 연습을 해보세요.'); }
-      if (hipMin !== null && hipMin < r.hipMin[0]) { score -= 15; issues.push(`상사점에서 고관절이 과도하게 접힙니다 (최소 ${hipMin.toFixed(1)}°).`); tips.push('핸들바를 높이거나 안장을 전진해 고관절 공간을 확보하세요.'); }
-      if (kneeMax !== null && (kneeMax < r.kneeMax[0] - 2 || kneeMax > r.kneeMax[1] + 2)) { score -= 12; issues.push(`무릎 최대 신전각이 권장 범위를 벗어났습니다 (${kneeMax.toFixed(1)}°).`); tips.push('무릎 최대 이완각 기준으로 안장 높이를 3~5mm 단위로 미세 조정해 보세요.'); }
+      // 세부 항목 채점 (0~100점)
+      const metrics = [];
+      const issues = [];
+      const tips = [];
 
-      score = Math.max(40, Math.min(100, score));
+      // 1) 무릎 가동 범위 & 최대 신전
+      let kneeScore = 100;
+      if (kneeMax !== null) {
+        const [min, max] = r.kneeMax;
+        if (kneeMax < min) {
+          kneeScore = Math.max(55, 100 - Math.round((min - kneeMax) * 4));
+          issues.push(`무릎 최대 신전각이 권장(${min}~${max}°)보다 낮습니다 (${kneeMax.toFixed(1)}°).`);
+          tips.push(`안장을 약 +${Math.max(3, Math.round((min - kneeMax) * 2.5))}mm 높여 하사점 파워 전달을 개선하세요.`);
+        } else if (kneeMax > max) {
+          kneeScore = Math.max(50, 100 - Math.round((kneeMax - max) * 4.5));
+          issues.push(`무릎 최대 신전각이 권장(${min}~${max}°)보다 큽니다 (${kneeMax.toFixed(1)}°).`);
+          tips.push(`안장을 약 -${Math.max(3, Math.round((kneeMax - max) * 2.5))}mm 낮춰 골반 들썩임과 햄스트링 긴장을 줄이세요.`);
+        }
+      }
+      metrics.push({
+        name: '무릎 신전 & ROM',
+        score: kneeScore,
+        value: kneeMax !== null ? `${kneeMax.toFixed(1)}°${kneeRom !== null ? ` (ROM ${kneeRom.toFixed(0)}°)` : ''}` : '미측정',
+        color: kneeScore >= 85 ? 'bg-emerald-500' : (kneeScore >= 70 ? 'bg-amber-500' : 'bg-rose-500'),
+        textColor: kneeScore >= 85 ? 'text-emerald-300' : (kneeScore >= 70 ? 'text-amber-300' : 'text-rose-300')
+      });
+
+      // 2) 발목 안정성 (Ankling)
+      let ankleScore = 100;
+      if (ankleRng !== null) {
+        if (ankleRng > 28) {
+          ankleScore = Math.max(45, 100 - Math.round((ankleRng - 18) * 2.2));
+          issues.push(`발목 흔들림(Ankling)이 매우 큽니다 (변화 범위 ${ankleRng.toFixed(1)}°). 에너지 손실이 발생합니다.`);
+          tips.push('클릿을 뒤쪽(미드풋 방향)으로 3~5mm 이동하고, 페달링 중 뒤꿈치를 과도하게 들거나 내리지 않도록 의식해 보세요.');
+        } else if (ankleRng > 20) {
+          ankleScore = Math.max(70, 100 - Math.round((ankleRng - 18) * 2));
+          issues.push(`발목 움직임이 다소 큽니다 (변화 범위 ${ankleRng.toFixed(1)}°).`);
+          tips.push('안장을 2~3mm 낮추거나 종아리 힘을 빼고 부드럽게 쓸어넘기는 드릴을 연습해 보세요.');
+        }
+      }
+      metrics.push({
+        name: '발목 안정성 (Ankling)',
+        score: ankleScore,
+        value: ankleRng !== null ? `범위 ${ankleRng.toFixed(1)}°` : '미측정',
+        color: ankleScore >= 85 ? 'bg-emerald-500' : (ankleScore >= 70 ? 'bg-amber-500' : 'bg-rose-500'),
+        textColor: ankleScore >= 85 ? 'text-emerald-300' : (ankleScore >= 70 ? 'text-amber-300' : 'text-rose-300')
+      });
+
+      // 3) 고관절 열림/간섭
+      let hipScore = 100;
+      if (hipMin !== null) {
+        const [min] = r.hipMin;
+        if (hipMin < min) {
+          hipScore = Math.max(50, 100 - Math.round((min - hipMin) * 4.5));
+          issues.push(`상사점에서 고관절이 과도하게 접힙니다 (최소 ${hipMin.toFixed(1)}°, 권장 ${min}° 이상).`);
+          tips.push('핸들바 스페이서를 추가해 높이를 올리거나 안장을 전진시켜 상사점 호흡·파워 공간을 열어주세요.');
+        }
+      }
+      metrics.push({
+        name: '고관절 열림 (상사점)',
+        score: hipScore,
+        value: hipMin !== null ? `최소 ${hipMin.toFixed(1)}°${hipMax !== null ? ` / 최대 ${hipMax.toFixed(1)}°` : ''}` : '미측정',
+        color: hipScore >= 85 ? 'bg-emerald-500' : (hipScore >= 70 ? 'bg-amber-500' : 'bg-rose-500'),
+        textColor: hipScore >= 85 ? 'text-emerald-300' : (hipScore >= 70 ? 'text-amber-300' : 'text-rose-300')
+      });
+
+      // 4) 상체 안정성
+      let torsoScore = 100;
+      if (torsoRng !== null) {
+        if (torsoRng > 8) {
+          torsoScore = Math.max(45, 100 - Math.round((torsoRng - 4) * 5));
+          issues.push(`페달링마다 상체가 크게 들썩입니다 (변화 범위 ${torsoRng.toFixed(1)}°). 코어 에너지 낭비가 큽니다.`);
+          tips.push('복부 코어에 가볍게 힘을 주고, 케이던스 85~95rpm에서 상체·어깨를 고정하는 원레그/고케이던스 드릴을 추천합니다.');
+        } else if (torsoRng > 5) {
+          torsoScore = Math.max(70, 100 - Math.round((torsoRng - 4) * 5));
+          issues.push(`상체에 약간의 바운싱이 감지됩니다 (변화 범위 ${torsoRng.toFixed(1)}°).`);
+          tips.push('핸들바를 너무 세게 잡지 말고 팔꿈치에 여유를 주며 복압으로 상체를 지지하세요.');
+        }
+      }
+      metrics.push({
+        name: '상체 안정성 (바운싱)',
+        score: torsoScore,
+        value: torsoRng !== null ? `범위 ${torsoRng.toFixed(1)}°` : '미측정',
+        color: torsoScore >= 85 ? 'bg-emerald-500' : (torsoScore >= 70 ? 'bg-amber-500' : 'bg-rose-500'),
+        textColor: torsoScore >= 85 ? 'text-emerald-300' : (torsoScore >= 70 ? 'text-amber-300' : 'text-rose-300')
+      });
+
+      // 5) KOPS 정렬 (측정된 경우)
+      let kopsScore = 100;
+      if (kopsAvg !== null) {
+        const [min, max] = r.kops;
+        if (kopsAvg > max) {
+          kopsScore = Math.max(55, 100 - Math.round((kopsAvg - max) * 12));
+          issues.push(`크랭크 9시 KOPS가 권장보다 앞쪽입니다 (${kopsAvg >= 0 ? '+' : ''}${kopsAvg.toFixed(1)}cm, 권장 ${min}~${max}cm).`);
+          tips.push('안장을 뒤로(후퇴) 5~10mm 이동하여 무릎 전면부 하중을 분산해 보세요.');
+        } else if (kopsAvg < min) {
+          kopsScore = Math.max(55, 100 - Math.round((min - kopsAvg) * 12));
+          issues.push(`크랭크 9시 KOPS가 권장보다 뒤쪽입니다 (${kopsAvg.toFixed(1)}cm, 권장 ${min}~${max}cm).`);
+          tips.push('안장을 앞으로(전진) 5~10mm 이동하여 하사점/9시 파워 전달 효율을 높여보세요.');
+        }
+      }
+      metrics.push({
+        name: 'KOPS 정렬 (크랭크 9시)',
+        score: kopsScore,
+        value: kopsAvg !== null ? `${kopsAvg >= 0 ? '+' : ''}${kopsAvg.toFixed(1)}cm` : '미측정 (BB 지정 필요)',
+        color: kopsScore >= 85 ? 'bg-emerald-500' : (kopsScore >= 70 ? 'bg-amber-500' : 'bg-rose-500'),
+        textColor: kopsScore >= 85 ? 'text-emerald-300' : (kopsScore >= 70 ? 'text-amber-300' : 'text-rose-300')
+      });
+
+      const score = Math.round(metrics.reduce((sum, m) => sum + m.score, 0) / metrics.length);
       const grade = score >= 90 ? '최상' : (score >= 80 ? '우수' : (score >= 70 ? '보통' : '개선 필요'));
       const gColor = score >= 80 ? 'text-emerald-300' : (score >= 70 ? 'text-amber-300' : 'text-rose-300');
+
+      const barsHtml = metrics.map(m => `
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-200 font-semibold">${m.name}</span>
+            <span class="font-mono ${m.textColor}">${m.value} · <b>${m.score}점</b></span>
+          </div>
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700/60">
+            <div class="h-full ${m.color} rounded-full transition-all duration-500" style="width:${m.score}%"></div>
+          </div>
+        </div>
+      `).join('');
 
       return {
         score,
         html: `
           <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 flex items-center justify-between gap-3">
             <div>
-              <div class="text-xs font-bold text-white">1. 전반적인 페달링 효율</div>
-              <p class="text-[11px] text-slate-400 mt-1">발목·상체·골반·무릎 안정성 기반 종합 등급</p>
+              <div class="text-xs font-bold text-white">1. 전반적인 페달링 효율 <span class="text-[10px] text-slate-400 font-normal ml-1">(${presetLabel} 기준)</span></div>
+              <p class="text-[11px] text-slate-400 mt-1">무릎 · 발목 · 고관절 · 상체 안정성 · KOPS 정렬 종합 점수</p>
             </div>
             <div class="text-right">
               <div class="text-2xl font-bold font-mono ${gColor}">${score}점</div>
               <div class="text-[11px] font-semibold ${gColor}">${grade}</div>
             </div>
           </div>
+          <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700/80 flex flex-col gap-2.5">
+            <div class="text-xs font-bold text-white mb-0.5">항목별 세부 효율 지표</div>
+            ${barsHtml}
+          </div>
           <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700/80 flex flex-col gap-2">
             <div class="text-xs font-bold text-white">2. 발견된 비효율 및 습관</div>
-            ${issues.length ? `<ul class="list-disc pl-4 text-slate-200 space-y-1">${issues.map(i => `<li>${i}</li>`).join('')}</ul>` : '<p class="text-emerald-300">뚜렷한 비효율 패턴이 감지되지 않았습니다.</p>'}
+            ${issues.length ? `<ul class="list-disc pl-4 text-slate-200 space-y-1 leading-relaxed">${issues.map(i => `<li>${i}</li>`).join('')}</ul>` : '<p class="text-emerald-300">뚜렷한 비효율 패턴이 감지되지 않았습니다. 안정적인 페달링입니다.</p>'}
           </div>
           <div class="p-4 rounded-xl bg-emerald-950/25 border border-emerald-500/30 flex flex-col gap-2">
             <div class="text-xs font-bold text-emerald-300">3. 맞춤 개선 방안</div>
-            ${tips.length ? `<ul class="list-disc pl-4 text-slate-200 space-y-1">${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p class="text-slate-200">현재 페달링 밸런스가 매우 좋습니다. 지금의 케이던스와 자세를 유지하세요.</p>'}
+            ${tips.length ? `<ul class="list-disc pl-4 text-slate-200 space-y-1 leading-relaxed">${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p class="text-slate-200">현재 페달링 밸런스가 매우 우수합니다. 지금의 자세와 케이던스를 유지하세요.</p>'}
           </div>`
       };
     }
@@ -1305,9 +1427,11 @@
       const svgWrap = document.getElementById('adviceSvgWrap');
       const btnReplay = document.getElementById('btnReplayAdviceAnim');
       btnReplay?.addEventListener('click', () => {
-        svgWrap?.querySelectorAll('.anim-guide-saddle, .anim-guide-bar').forEach(el => {
-          el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
-        });
+        if (!svgWrap) return;
+        const svgEl = svgWrap.querySelector('svg');
+        if (!svgEl) return;
+        const cloned = svgEl.cloneNode(true);
+        svgEl.parentNode.replaceChild(cloned, svgEl);
       });
       btnToggle?.addEventListener('click', () => {
         if (!svgWrap) return;
