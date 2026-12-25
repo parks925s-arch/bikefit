@@ -125,6 +125,7 @@
             <button id="btnPrevFrame" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 disabled:opacity-40" disabled>-1f</button>
             <button id="btnNextFrame" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 disabled:opacity-40" disabled>+1f</button>
             <select id="speedSelect" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">
+              <option value="0.1">0.1x</option>
               <option value="0.25">0.25x</option>
               <option value="0.5" selected>0.5x</option>
               <option value="1">1.0x</option>
@@ -674,71 +675,82 @@
     }
     updateTableUI();
 
+    // 비디오 표시 영역 계산 (object-contain 대응)
+    function getVideoDrawMetrics() {
+      const cw = overlayCanvas.width;
+      const ch = overlayCanvas.height;
+      const vw = videoEl.videoWidth || 1;
+      const vh = videoEl.videoHeight || 1;
+      const va = vw / vh;
+      const ca = cw / ch;
+      let dw, dh, ox, oy;
+      if (va > ca) { dw = cw; dh = cw / va; ox = 0; oy = (ch - dh) / 2; }
+      else { dh = ch; dw = ch * va; ox = (cw - dw) / 2; oy = 0; }
+      return { ox, oy, dw, dh };
+    }
+
+    function calcAngle(a, b, c) {
+      const abx = a.x - b.x, aby = a.y - b.y;
+      const cbx = c.x - b.x, cby = c.y - b.y;
+      const mag = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
+      if (!mag) return 0;
+      return (Math.acos(Math.max(-1, Math.min(1, (abx * cbx + aby * cby) / mag))) * 180) / Math.PI;
+    }
+
+    function drawAngleLabel(text, x, y, color) {
+      ctx.font = 'bold 11px Inter, sans-serif';
+      const w = ctx.measureText(text).width + 10;
+      ctx.fillStyle = 'rgba(15,23,42,0.85)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - 9, w, 18, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y);
+    }
+
+    function drawChart() {
+      const w = angleChartCanvas.width = angleChartCanvas.clientWidth || 300;
+      const h = angleChartCanvas.height = angleChartCanvas.clientHeight || 96;
+      chartCtx.clearRect(0, 0, w, h);
+      [
+        { d: angleHistory.knee, c: '#34d399' },
+        { d: angleHistory.hip, c: '#a78bfa' },
+        { d: angleHistory.ankle, c: '#fb923c' },
+      ].forEach(s => {
+        if (s.d.length < 2) return;
+        chartCtx.strokeStyle = s.c;
+        chartCtx.lineWidth = 2;
+        chartCtx.beginPath();
+        s.d.forEach((v, i) => {
+          const x = (i / (CHART_MAX_POINTS - 1)) * w;
+          const y = h - ((Math.max(30, Math.min(180, v)) - 30) / 150) * h;
+          if (i === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke();
+      });
+    }
+
     function resetStats() {
       initStats();
       prevValidPoints = {};
       smoothedAngles = {};
       pedalCrank9SamplesCm = [];
       lastCrank9CaptureTime = -10;
-      angleHistory = { knee: [], hip: [], ankle: [] };
       kneeTrailPoints = [];
       frontLeftTrail = [];
       frontRightTrail = [];
       rearHipTrail = [];
+      angleHistory = { knee: [], hip: [], ankle: [] };
       bbCurrentOffset.textContent = '-';
       pedalCrank9Offset.textContent = '-';
       pedalCrank9Count.textContent = '감지 0회';
-      drawAngleChart();
+      drawChart();
       updateTableUI();
-    }
-
-    function calcAngle(a, b, c) {
-      const abx = a.x - b.x, aby = a.y - b.y, cbx = c.x - b.x, cby = c.y - b.y;
-      const mag = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
-      if (mag === 0) return 0;
-      return (Math.acos(Math.max(-1, Math.min(1, (abx * cbx + aby * cby) / mag))) * 180) / Math.PI;
-    }
-
-    function getVideoDrawMetrics() {
-      const cw = overlayCanvas.width, ch = overlayCanvas.height;
-      const vw = videoEl.videoWidth || 1, vh = videoEl.videoHeight || 1;
-      const va = vw / vh, ca = cw / ch;
-      if (va > ca) { const dw = cw, dh = cw / va; return { ox: 0, oy: (ch - dh) / 2, dw, dh }; }
-      const dh = ch, dw = ch * va; return { ox: (cw - dw) / 2, oy: 0, dw, dh };
-    }
-
-    function getPt(name, lm, ox, oy, dw, dh) {
-      const x = ox + lm.x * dw, y = oy + lm.y * dh;
-      const prev = prevValidPoints[name];
-      const sm = prev ? { x: prev.x + (x - prev.x) * 0.55, y: prev.y + (y - prev.y) * 0.55 } : { x, y };
-      prevValidPoints[name] = sm;
-      return sm;
-    }
-
-    function drawLabel(text, x, y, color) {
-      ctx.font = 'bold 11px Inter, sans-serif';
-      const w = ctx.measureText(text).width + 10, h = 18;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.strokeStyle = color; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
-    }
-
-    function drawAngleChart() {
-      const rect = angleChartCanvas.getBoundingClientRect();
-      const w = Math.max(200, Math.floor(rect.width)), h = Math.max(80, Math.floor(rect.height));
-      if (angleChartCanvas.width !== w || angleChartCanvas.height !== h) { angleChartCanvas.width = w; angleChartCanvas.height = h; }
-      chartCtx.clearRect(0, 0, w, h);
-      [[angleHistory.knee, '#34d399'], [angleHistory.hip, '#a78bfa'], [angleHistory.ankle, '#fb923c']].forEach(([arr, col]) => {
-        if (arr.length < 2) return;
-        chartCtx.strokeStyle = col; chartCtx.lineWidth = 2; chartCtx.beginPath();
-        arr.forEach((v, i) => {
-          const x = (i / (CHART_MAX_POINTS - 1)) * w;
-          const y = h - ((Math.max(30, Math.min(180, v)) - 30) / 150) * h;
-          i === 0 ? chartCtx.moveTo(x, y) : chartCtx.lineTo(x, y);
-        });
-        chartCtx.stroke();
-      });
     }
 
     function isInRange(t) {
@@ -747,22 +759,45 @@
       return true;
     }
 
-    function recordAngle(key, raw, inRange) {
-      smoothedAngles[key] = smoothedAngles[key] === undefined ? raw : smoothedAngles[key] + (raw - smoothedAngles[key]) * 0.55;
+    function updateAngleStat(key, raw, inRange) {
+      smoothedAngles[key] = smoothedAngles[key] === undefined ? raw : smoothedAngles[key] * 0.55 + raw * 0.45;
       const val = smoothedAngles[key];
       const st = angleStats[key];
       st.current = val;
-      if (!inRange) return;
-      if (val < st.min) st.min = val;
-      if (val > st.max) st.max = val;
-      const t = videoEl.currentTime;
-      if (st.lastVal !== null) {
-        const diff = val - st.lastVal;
-        if (st.trend === 0) { if (diff > 1.5) { st.trend = 1; st.localMax = val; } else if (diff < -1.5) { st.trend = -1; st.localMin = val; } }
-        else if (st.trend === 1) { if (val > st.localMax) st.localMax = val; if (st.localMax - val > 3 && t - st.lastMaxTime > 0.25) { st.sumMax += st.localMax; st.countMax++; st.lastMaxTime = t; st.trend = -1; st.localMin = val; } }
-        else { if (val < st.localMin) st.localMin = val; if (val - st.localMin > 3 && t - st.lastMinTime > 0.25) { st.sumMin += st.localMin; st.countMin++; st.lastMinTime = t; st.trend = 1; st.localMax = val; } }
+      if (inRange) {
+        if (val < st.min) st.min = val;
+        if (val > st.max) st.max = val;
+        const t = videoEl.currentTime;
+        if (st.lastVal !== null) {
+          const diff = val - st.lastVal;
+          if (st.trend === 0) {
+            if (diff > 1.5) { st.trend = 1; st.localMax = val; }
+            else if (diff < -1.5) { st.trend = -1; st.localMin = val; }
+          } else if (st.trend === 1) {
+            if (val > st.localMax) st.localMax = val;
+            if (st.localMax - val > 3 && t - st.lastMaxTime > 0.25) {
+              st.sumMax += st.localMax; st.countMax++; st.lastMaxTime = t; st.trend = -1; st.localMin = val;
+            }
+          } else if (st.trend === -1) {
+            if (val < st.localMin) st.localMin = val;
+            if (val - st.localMin > 3 && t - st.lastMinTime > 0.25) {
+              st.sumMin += st.localMin; st.countMin++; st.lastMinTime = t; st.trend = 1; st.localMax = val;
+            }
+          }
+        }
+        st.lastVal = val;
       }
-      st.lastVal = val;
+    }
+
+    function updateMetric(obj, key, val, inRange) {
+      const st = obj[key];
+      st.current = val;
+      if (inRange) {
+        if (val < st.min) st.min = val;
+        if (val > st.max) st.max = val;
+        st.sumAbs += Math.abs(val);
+        st.count++;
+      }
     }
 
     function renderPose(landmarks) {
@@ -770,119 +805,173 @@
       const { ox, oy, dw, dh } = getVideoDrawMetrics();
       const inRange = isInRange(videoEl.currentTime);
       rangeOutBadge.classList.toggle('hidden', inRange || (rangeStartSec === null && rangeEndSec === null));
+
       if (!landmarks || !landmarks.length) return;
+      const pt = i => ({ x: ox + landmarks[i].x * dw, y: oy + landmarks[i].y * dh });
 
       // 전면 트래킹 모드
       if (facingSide === 'front') {
-        const lSh = getPt('f_ls', landmarks[11], ox, oy, dw, dh), rSh = getPt('f_rs', landmarks[12], ox, oy, dw, dh);
-        const lHp = getPt('f_lh', landmarks[23], ox, oy, dw, dh), rHp = getPt('f_rh', landmarks[24], ox, oy, dw, dh);
-        const lKn = getPt('f_lk', landmarks[25], ox, oy, dw, dh), rKn = getPt('f_rk', landmarks[26], ox, oy, dw, dh);
-        const lAn = getPt('f_la', landmarks[27], ox, oy, dw, dh), rAn = getPt('f_ra', landmarks[28], ox, oy, dw, dh);
+        const lSh = pt(11), rSh = pt(12), lHip = pt(23), rHip = pt(24), lKn = pt(25), rKn = pt(26), lAnk = pt(27), rAnk = pt(28);
+        const shinPx = Math.max(10, (Math.hypot(lKn.x - lAnk.x, lKn.y - lAnk.y) + Math.hypot(rKn.x - rAnk.x, rKn.y - rAnk.y)) / 2);
+        const pxToCm = (parseFloat(inputShinLength.value) || 40) / shinPx;
 
-        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(52,211,153,0.5)'; ctx.beginPath(); ctx.moveTo(lAn.x, oy); ctx.lineTo(lAn.x, oy + dh); ctx.stroke();
-        ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.beginPath(); ctx.moveTo(rAn.x, oy); ctx.lineTo(rAn.x, oy + dh); ctx.stroke();
+        // 발목 기준 수직 기준선
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(148,163,184,0.6)';
+        ctx.lineWidth = 1.5;
+        [lAnk.x, rAnk.x].forEach(x => { ctx.beginPath(); ctx.moveTo(x, oy + dh * 0.2); ctx.lineTo(x, oy + dh * 0.95); ctx.stroke(); });
         ctx.restore();
 
-        frontLeftTrail.push({ x: lKn.x, y: lKn.y }); if (frontLeftTrail.length > KNEE_TRAIL_MAX) frontLeftTrail.shift();
-        frontRightTrail.push({ x: rKn.x, y: rKn.y }); if (frontRightTrail.length > KNEE_TRAIL_MAX) frontRightTrail.shift();
+        // 무릎 궤적선
         if (showKneeTrail) {
-          [[frontLeftTrail, '#34d399'], [frontRightTrail, '#38bdf8']].forEach(([arr, col]) => {
-            if (arr.length < 2) return;
-            ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath();
-            arr.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+          frontLeftTrail.push({ x: lKn.x, y: lKn.y });
+          frontRightTrail.push({ x: rKn.x, y: rKn.y });
+          if (frontLeftTrail.length > KNEE_TRAIL_MAX) frontLeftTrail.shift();
+          if (frontRightTrail.length > KNEE_TRAIL_MAX) frontRightTrail.shift();
+          [[frontLeftTrail, '#34d399'], [frontRightTrail, '#38bdf8']].forEach(([tr, c]) => {
+            if (tr.length < 2) return;
+            ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath();
+            tr.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke();
           });
         }
-        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5;
-        [[lSh, rSh], [lHp, rHp], [lHp, lKn], [lKn, lAn], [rHp, rKn], [rKn, rAn]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
 
-        const avgShinPx = (Math.hypot(lKn.x - lAn.x, lKn.y - lAn.y) + Math.hypot(rKn.x - rAn.x, rKn.y - rAn.y)) / 2;
-        const pxToCm = avgShinPx > 10 ? (parseFloat(inputShinLength.value) || 40) / avgShinPx : 0;
-        const vals = [
-          ['leftKneeTrack', (lKn.x - lAn.x) * pxToCm],
-          ['rightKneeTrack', (rKn.x - rAn.x) * pxToCm],
-          ['hipTilt', Math.atan2(rHp.y - lHp.y, Math.abs(rHp.x - lHp.x)) * (180 / Math.PI)],
-          ['shoulderTilt', Math.atan2(rSh.y - lSh.y, Math.abs(rSh.x - lSh.x)) * (180 / Math.PI)]
-        ];
-        vals.forEach(([k, v]) => {
-          const st = frontStats[k]; st.current = v;
-          if (inRange) { if (v < st.min) st.min = v; if (v > st.max) st.max = v; st.sumAbs += Math.abs(v); st.count++; }
-        });
-        updateTableUI(); return;
+        const lOff = (lKn.x - lAnk.x) * pxToCm;
+        const rOff = (rKn.x - rAnk.x) * pxToCm;
+        const hipTilt = (Math.atan2(rHip.y - lHip.y, rHip.x - lHip.x) * 180) / Math.PI;
+        const shTilt = (Math.atan2(rSh.y - lSh.y, rSh.x - lSh.x) * 180) / Math.PI;
+        updateMetric(frontStats, 'leftKneeTrack', lOff, inRange);
+        updateMetric(frontStats, 'rightKneeTrack', rOff, inRange);
+        updateMetric(frontStats, 'hipTilt', hipTilt, inRange);
+        updateMetric(frontStats, 'shoulderTilt', shTilt, inRange);
+
+        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lHip.x, lHip.y); ctx.lineTo(rHip.x, rHip.y); ctx.stroke();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lSh.x, lSh.y); ctx.lineTo(rSh.x, rSh.y); ctx.stroke();
+        if (showAngleLabels) {
+          drawAngleLabel(`${lOff >= 0 ? '+' : ''}${lOff.toFixed(1)}cm`, lKn.x, lKn.y - 16, '#34d399');
+          drawAngleLabel(`${rOff >= 0 ? '+' : ''}${rOff.toFixed(1)}cm`, rKn.x, rKn.y - 16, '#38bdf8');
+        }
+        updateTableUI();
+        return;
       }
 
       // 후면 분석 모드
       if (facingSide === 'rear') {
-        const lSh = getPt('r_ls', landmarks[11], ox, oy, dw, dh), rSh = getPt('r_rs', landmarks[12], ox, oy, dw, dh);
-        const lHp = getPt('r_lh', landmarks[23], ox, oy, dw, dh), rHp = getPt('r_rh', landmarks[24], ox, oy, dw, dh);
-        const lKn = getPt('r_lk', landmarks[25], ox, oy, dw, dh), rKn = getPt('r_rk', landmarks[26], ox, oy, dw, dh);
-        const lAn = getPt('r_la', landmarks[27], ox, oy, dw, dh), rAn = getPt('r_ra', landmarks[28], ox, oy, dw, dh);
-        const hipC = { x: (lHp.x + rHp.x) / 2, y: (lHp.y + rHp.y) / 2 };
-        const shC = { x: (lSh.x + rSh.x) / 2, y: (lSh.y + rSh.y) / 2 };
-        const anCX = (lAn.x + rAn.x) / 2;
+        const lSh = pt(11), rSh = pt(12), lHip = pt(23), rHip = pt(24), lKn = pt(25), rKn = pt(26), lAnk = pt(27), rAnk = pt(28);
+        const midHip = { x: (lHip.x + rHip.x) / 2, y: (lHip.y + rHip.y) / 2 };
+        const midSh = { x: (lSh.x + rSh.x) / 2, y: (lSh.y + rSh.y) / 2 };
+        const shinPx = Math.max(10, (Math.hypot(lKn.x - lAnk.x, lKn.y - lAnk.y) + Math.hypot(rKn.x - rAnk.x, rKn.y - rAnk.y)) / 2);
+        const pxToCm = (parseFloat(inputShinLength.value) || 40) / shinPx;
 
-        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(244,114,182,0.55)';
-        ctx.beginPath(); ctx.moveTo(anCX, oy); ctx.lineTo(anCX, oy + dh); ctx.stroke(); ctx.restore();
+        // 척추 수직 기준선
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(244,114,182,0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(midHip.x, oy + dh * 0.15); ctx.lineTo(midHip.x, oy + dh * 0.92); ctx.stroke();
+        ctx.restore();
 
-        rearHipTrail.push({ x: hipC.x, y: hipC.y }); if (rearHipTrail.length > KNEE_TRAIL_MAX) rearHipTrail.shift();
-        if (showKneeTrail && rearHipTrail.length > 1) {
-          ctx.strokeStyle = 'rgba(244,114,182,0.9)'; ctx.lineWidth = 3; ctx.beginPath();
-          rearHipTrail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+        // 골반 중심 궤적선
+        if (showKneeTrail) {
+          rearHipTrail.push({ x: midHip.x, y: midHip.y });
+          if (rearHipTrail.length > KNEE_TRAIL_MAX) rearHipTrail.shift();
+          if (rearHipTrail.length > 1) {
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.5; ctx.beginPath();
+            rearHipTrail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke();
+          }
         }
-        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5;
-        [[lSh, rSh], [lHp, rHp], [hipC, shC], [lHp, lKn], [lKn, lAn], [rHp, rKn], [rKn, rAn]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
 
-        const avgShinPx = (Math.hypot(lKn.x - lAn.x, lKn.y - lAn.y) + Math.hypot(rKn.x - rAn.x, rKn.y - rAn.y)) / 2;
-        const pxToCm = avgShinPx > 10 ? (parseFloat(inputShinLength.value) || 40) / avgShinPx : 0;
-        const vals = [
-          ['rearHipTilt', Math.atan2(rHp.y - lHp.y, Math.abs(rHp.x - lHp.x)) * (180 / Math.PI)],
-          ['rearHipSway', (hipC.x - anCX) * pxToCm],
-          ['rearSpineTilt', Math.atan2(shC.x - hipC.x, Math.abs(hipC.y - shC.y)) * (180 / Math.PI)],
-          ['rearShoulderTilt', Math.atan2(rSh.y - lSh.y, Math.abs(rSh.x - lSh.x)) * (180 / Math.PI)]
-        ];
-        vals.forEach(([k, v]) => {
-          const st = rearStats[k]; st.current = v;
-          if (inRange) { if (v < st.min) st.min = v; if (v > st.max) st.max = v; st.sumAbs += Math.abs(v); st.count++; }
-        });
-        updateTableUI(); return;
+        const hipTilt = (Math.atan2(rHip.y - lHip.y, rHip.x - lHip.x) * 180) / Math.PI;
+        const shTilt = (Math.atan2(rSh.y - lSh.y, rSh.x - lSh.x) * 180) / Math.PI;
+        const spineTilt = (Math.atan2(midSh.x - midHip.x, midHip.y - midSh.y) * 180) / Math.PI;
+        const hipCenterRefX = rearHipTrail.length ? rearHipTrail[0].x : midHip.x;
+        const hipSwayCm = (midHip.x - hipCenterRefX) * pxToCm;
+
+        updateMetric(rearStats, 'rearHipTilt', hipTilt, inRange);
+        updateMetric(rearStats, 'rearHipSway', hipSwayCm, inRange);
+        updateMetric(rearStats, 'rearSpineTilt', spineTilt, inRange);
+        updateMetric(rearStats, 'rearShoulderTilt', shTilt, inRange);
+
+        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lHip.x, lHip.y); ctx.lineTo(rHip.x, rHip.y); ctx.stroke();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(midHip.x, midHip.y); ctx.lineTo(midSh.x, midSh.y); ctx.stroke();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lSh.x, lSh.y); ctx.lineTo(rSh.x, rSh.y); ctx.stroke();
+        if (showAngleLabels) {
+          drawAngleLabel(`골반 ${hipTilt.toFixed(1)}°`, midHip.x, midHip.y - 18, '#a78bfa');
+          drawAngleLabel(`척추 ${spineTilt.toFixed(1)}°`, midSh.x, midSh.y - 18, '#34d399');
+        }
+        updateTableUI();
+        return;
       }
 
       // 측면 모드 (좌/우)
       const isLeft = facingSide === 'left';
-      const idx = isLeft ? { ear: 7, sh: 11, el: 13, wr: 15, hp: 23, kn: 25, an: 27, ft: 31 } : { ear: 8, sh: 12, el: 14, wr: 16, hp: 24, kn: 26, an: 28, ft: 32 };
-      const ear = getPt('ear', landmarks[idx.ear], ox, oy, dw, dh);
-      const sh = getPt('sh', landmarks[idx.sh], ox, oy, dw, dh);
-      const el = getPt('el', landmarks[idx.el], ox, oy, dw, dh);
-      const wr = getPt('wr', landmarks[idx.wr], ox, oy, dw, dh);
-      const hp = getPt('hp', landmarks[idx.hp], ox, oy, dw, dh);
-      const kn = getPt('kn', landmarks[idx.kn], ox, oy, dw, dh);
-      const an = getPt('an', landmarks[idx.an], ox, oy, dw, dh);
-      const ft = getPt('ft', landmarks[idx.ft], ox, oy, dw, dh);
+      const idx = isLeft ? { ear: 7, sh: 11, el: 13, wr: 15, hip: 23, kn: 25, ank: 27, ft: 31 } : { ear: 8, sh: 12, el: 14, wr: 16, hip: 24, kn: 26, ank: 28, ft: 32 };
+      const ear = pt(idx.ear), sh = pt(idx.sh), el = pt(idx.el), wr = pt(idx.wr), hip = pt(idx.hip), kn = pt(idx.kn), ank = pt(idx.ank), ft = pt(idx.ft);
 
-      recordAngle('neck', calcAngle(ear, sh, hp), inRange);
-      recordAngle('torso', Math.atan2(Math.abs(sh.y - hp.y), Math.abs(sh.x - hp.x)) * (180 / Math.PI), inRange);
-      recordAngle('elbow', calcAngle(sh, el, wr), inRange);
-      recordAngle('hip', calcAngle(sh, hp, kn), inRange);
-      recordAngle('knee', calcAngle(hp, kn, an), inRange);
-      recordAngle('ankle', calcAngle(kn, an, ft), inRange);
+      updateAngleStat('neck', calcAngle(ear, sh, hip), inRange);
+      updateAngleStat('torso', (Math.atan2(Math.abs(sh.y - hip.y), Math.abs(sh.x - hip.x)) * 180) / Math.PI, inRange);
+      updateAngleStat('elbow', calcAngle(sh, el, wr), inRange);
+      updateAngleStat('hip', calcAngle(sh, hip, kn), inRange);
+      updateAngleStat('knee', calcAngle(hip, kn, ank), inRange);
+      updateAngleStat('ankle', calcAngle(kn, ank, ft), inRange);
 
       ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
-      [[ear, sh], [sh, el], [el, wr], [sh, hp], [hp, kn], [kn, an], [an, ft]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
-      [[ear, '#f472b6'], [sh, '#38bdf8'], [el, '#fbbf24'], [hp, '#a78bfa'], [kn, '#34d399'], [an, '#fb923c']].forEach(([pt, col]) => {
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      [[ear, sh], [sh, el], [el, wr], [sh, hip], [hip, kn], [kn, ank], [ank, ft]].forEach(([a, b]) => {
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      });
+      [[ear, '#f472b6'], [sh, '#38bdf8'], [el, '#fbbf24'], [hip, '#a78bfa'], [kn, '#34d399'], [ank, '#fb923c']].forEach(([p, c]) => {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
       });
 
-      if (showAngleLabels) {
-        drawLabel(`${angleStats.knee.current.toFixed(0)}°`, kn.x + (isLeft ? -26 : 26), kn.y - 8, '#34d399');
-        drawLabel(`${angleStats.hip.current.toFixed(0)}°`, hp.x + (isLeft ? 26 : -26), hp.y, '#a78bfa');
-        drawLabel(`상체 ${angleStats.torso.current.toFixed(0)}°`, (sh.x + hp.x) / 2, (sh.y + hp.y) / 2 - 14, '#38bdf8');
-      }
-
       if (showKneeTrail) {
-        kneeTrailPoints.push({ x: kn.x, y: kn.y }); if (kneeTrailPoints.length > KNEE_TRAIL_MAX) kneeTrailPoints.shift();
+        kneeTrailPoints.push({ x: kn.x, y: kn.y });
+        if (kneeTrailPoints.length > KNEE_TRAIL_MAX) kneeTrailPoints.shift();
         if (kneeTrailPoints.length > 1) {
           ctx.strokeStyle = 'rgba(52,211,153,0.6)'; ctx.lineWidth = 2.5; ctx.beginPath();
-          kneeTrailPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+          kneeTrailPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+        }
+      }
+
+      if (showAngleLabels) {
+        drawAngleLabel(`${angleStats.knee.current.toFixed(0)}°`, kn.x + (isLeft ? -26 : 26), kn.y - 10, '#34d399');
+        drawAngleLabel(`${angleStats.hip.current.toFixed(0)}°`, hip.x + (isLeft ? 26 : -26), hip.y, '#a78bfa');
+        drawAngleLabel(`상체 ${angleStats.torso.current.toFixed(0)}°`, (sh.x + hip.x) / 2, (sh.y + hip.y) / 2 - 16, '#38bdf8');
+      }
+
+      if (bbPointNorm) {
+        const bbPx = { x: ox + bbPointNorm.x * dw, y: oy + bbPointNorm.y * dh };
+        ctx.save();
+        ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgba(244,63,94,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bbPx.x, oy); ctx.lineTo(bbPx.x, oy + dh); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(bbPx.x, bbPx.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        drawAngleLabel('BB', bbPx.x, bbPx.y + 18, '#f43f5e');
+        ctx.restore();
+
+        const pxToCm = calibratedPxToCm ?? ((parseFloat(inputShinLength.value) || 40) / Math.max(10, Math.hypot(kn.x - ank.x, kn.y - ank.y)));
+        const pedalRef = { x: (ank.x + ft.x) / 2, y: (ank.y + ft.y) / 2 };
+        const dxCm = (isLeft ? (pedalRef.x - kn.x) : (kn.x - pedalRef.x)) * pxToCm;
+        bbCurrentOffset.textContent = `${dxCm >= 0 ? '+' : ''}${dxCm.toFixed(1)} cm`;
+        bbCurrentDir.textContent = dxCm >= 0 ? '페달보다 앞 (+)' : '페달보다 뒤 (-)';
+
+        if (inRange) {
+          const fwd = isLeft ? (bbPx.x - pedalRef.x) : (pedalRef.x - bbPx.x);
+          if (fwd > 15 && Math.abs((Math.atan2(Math.abs(pedalRef.y - bbPx.y), fwd) * 180) / Math.PI) <= 10 && videoEl.currentTime - lastCrank9CaptureTime > 0.35) {
+            lastCrank9CaptureTime = videoEl.currentTime;
+            pedalCrank9SamplesCm.push(dxCm);
+            const avg = pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length;
+            pedalCrank9Offset.textContent = `${avg >= 0 ? '+' : ''}${avg.toFixed(1)} cm`;
+            pedalCrank9Count.textContent = `감지 ${pedalCrank9SamplesCm.length}회`;
+          }
         }
       }
 
@@ -890,50 +979,284 @@
       angleHistory.hip.push(angleStats.hip.current);
       angleHistory.ankle.push(angleStats.ankle.current);
       if (angleHistory.knee.length > CHART_MAX_POINTS) { angleHistory.knee.shift(); angleHistory.hip.shift(); angleHistory.ankle.shift(); }
-      drawAngleChart();
-
-      if (bbPointNorm) {
-        const bbPx = { x: ox + bbPointNorm.x * dw, y: oy + bbPointNorm.y * dh };
-        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(244,63,94,0.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(bbPx.x, oy); ctx.lineTo(bbPx.x, oy + dh); ctx.stroke(); ctx.restore();
-        const pxToCm = calibratedPxToCm || ((parseFloat(inputShinLength.value) || 40) / Math.max(10, Math.hypot(kn.x - an.x, kn.y - an.y)));
-        const pedalRef = { x: (an.x + ft.x) / 2, y: (an.y + ft.y) / 2 };
-        const kopsCm = (isLeft ? (pedalRef.x - kn.x) : (kn.x - pedalRef.x)) * pxToCm;
-        bbCurrentOffset.textContent = `${kopsCm >= 0 ? '+' : ''}${kopsCm.toFixed(1)} cm`;
-        bbCurrentDir.textContent = kopsCm >= 0 ? '페달보다 앞 (+)' : '페달보다 뒤 (-)';
-        const fwdPx = isLeft ? (bbPx.x - pedalRef.x) : (pedalRef.x - bbPx.x);
-        if (inRange && fwdPx > 15 && Math.abs(Math.atan2(Math.abs(pedalRef.y - bbPx.y), fwdPx) * (180 / Math.PI)) <= 10 && videoEl.currentTime - lastCrank9CaptureTime > 0.35) {
-          lastCrank9CaptureTime = videoEl.currentTime;
-          pedalCrank9SamplesCm.push(kopsCm);
-          const avg = pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length;
-          pedalCrank9Offset.textContent = `${avg >= 0 ? '+' : ''}${avg.toFixed(1)} cm`;
-          pedalCrank9Count.textContent = `감지 ${pedalCrank9SamplesCm.length}회`;
-        }
-      }
+      drawChart();
       updateTableUI();
     }
 
-    // 피팅 추천 & 페달링 효율 모달
+    // 피팅 추천 & 페달링 효율 모달 (상세 리포트 + SVG 애니메이션 가이드)
+    function buildAdjustmentSvg(saddleYDir, saddleXDir, barDir, cleatDir) {
+      const arrows = [];
+      // 안장 높낮이 화살표
+      if (saddleYDir !== 0) {
+        const y1 = saddleYDir < 0 ? 70 : 54;
+        const y2 = saddleYDir < 0 ? 48 : 76;
+        arrows.push(`
+          <g class="animate-bounce">
+            <line x1="88" y1="${y1}" x2="88" y2="${y2}" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="88,${saddleYDir < 0 ? y2 - 6 : y2 + 6} 83,${saddleYDir < 0 ? y2 + 2 : y2 - 2} 93,${saddleYDir < 0 ? y2 + 2 : y2 - 2}" fill="#34d399"/>
+          </g>
+          <text x="88" y="34" fill="#6ee7b7" font-size="9" text-anchor="middle" font-weight="bold">${saddleYDir < 0 ? '안장 UP' : '안장 DOWN'}</text>
+        `);
+      }
+      // 안장 앞뒤 화살표
+      if (saddleXDir !== 0) {
+        const x1 = saddleXDir > 0 ? 78 : 100;
+        const x2 = saddleXDir > 0 ? 104 : 74;
+        arrows.push(`
+          <g class="animate-pulse">
+            <line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="${saddleXDir > 0 ? x2 + 6 : x2 - 6},62 ${saddleXDir > 0 ? x2 - 2 : x2 + 2},57 ${saddleXDir > 0 ? x2 - 2 : x2 + 2},67" fill="#a78bfa"/>
+          </g>
+          <text x="88" y="88" fill="#c4b5fd" font-size="9" text-anchor="middle" font-weight="bold">${saddleXDir > 0 ? '전진 →' : '← 후퇴'}</text>
+        `);
+      }
+      // 핸들바/스템 화살표
+      if (barDir !== 0) {
+        const y1 = barDir < 0 ? 72 : 56;
+        const y2 = barDir < 0 ? 52 : 76;
+        arrows.push(`
+          <g class="animate-bounce">
+            <line x1="176" y1="${y1}" x2="176" y2="${y2}" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="176,${barDir < 0 ? y2 - 6 : y2 + 6} 171,${barDir < 0 ? y2 + 2 : y2 - 2} 181,${barDir < 0 ? y2 + 2 : y2 - 2}" fill="#38bdf8"/>
+          </g>
+          <text x="176" y="38" fill="#7dd3fc" font-size="9" text-anchor="middle" font-weight="bold">${barDir < 0 ? '핸들 UP' : '핸들 DOWN'}</text>
+        `);
+      }
+      // 클릿 화살표
+      if (cleatDir !== 0) {
+        arrows.push(`
+          <g class="animate-pulse">
+            <line x1="126" y1="126" x2="108" y2="126" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="103,126 110,122 110,130" fill="#fbbf24"/>
+          </g>
+          <text x="122" y="142" fill="#fcd34d" font-size="8" text-anchor="middle" font-weight="bold">클릿 미드풋(뒤로)</text>
+        `);
+      }
+
+      return `
+        <div class="bg-slate-950/70 border border-slate-700/80 rounded-xl p-3 flex flex-col items-center gap-1.5">
+          <div class="text-[11px] font-semibold text-slate-300">조정 부위 실시간 가이드 (움직이는 화살표 방향)</div>
+          <svg viewBox="0 0 260 155" class="w-full max-w-[340px] h-auto">
+            <!-- 바퀴 -->
+            <circle cx="65" cy="115" r="28" fill="none" stroke="#475569" stroke-width="3"/>
+            <circle cx="195" cy="115" r="28" fill="none" stroke="#475569" stroke-width="3"/>
+            <!-- 프레임 -->
+            <line x1="65" y1="115" x2="118" y2="115" stroke="#64748b" stroke-width="3"/>
+            <line x1="65" y1="115" x2="96" y2="76" stroke="#64748b" stroke-width="3"/>
+            <line x1="118" y1="115" x2="96" y2="76" stroke="#64748b" stroke-width="3"/>
+            <line x1="96" y1="76" x2="165" y2="76" stroke="#64748b" stroke-width="3"/>
+            <line x1="118" y1="115" x2="165" y2="76" stroke="#64748b" stroke-width="3"/>
+            <line x1="195" y1="115" x2="165" y2="76" stroke="#64748b" stroke-width="3"/>
+            <!-- 안장 & 싯포스트 -->
+            <line x1="96" y1="76" x2="90" y2="62" stroke="#94a3b8" stroke-width="3"/>
+            <rect x="74" y="58" width="30" height="5" rx="2.5" fill="#e2e8f0"/>
+            <!-- 스템 & 핸들바 -->
+            <line x1="165" y1="76" x2="172" y2="64" stroke="#94a3b8" stroke-width="3"/>
+            <path d="M 168 64 L 182 64 Q 188 64 188 70 Q 188 76 180 76" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+            <!-- 크랭크 & 페달 -->
+            <circle cx="118" cy="115" r="4" fill="#f43f5e"/>
+            <line x1="118" y1="115" x2="118" y2="128" stroke="#94a3b8" stroke-width="2.5"/>
+            <rect x="112" y="126" width="12" height="3" rx="1" fill="#fbbf24"/>
+            ${arrows.join('')}
+          </svg>
+        </div>
+      `;
+    }
+
     function buildAdviceHTML() {
+      const preset = FIT_PRESETS[currentPresetKey];
+      const r = preset.ranges;
+      const colorMap = {
+        emerald: 'border-emerald-500/40 bg-emerald-950/25 text-emerald-300',
+        amber: 'border-amber-500/40 bg-amber-950/25 text-amber-300',
+        rose: 'border-rose-500/40 bg-rose-950/25 text-rose-300',
+        sky: 'border-sky-500/40 bg-sky-950/25 text-sky-300',
+        violet: 'border-violet-500/40 bg-violet-950/25 text-violet-300',
+      };
+
       if (facingSide === 'front') {
         const lRng = frontStats.leftKneeTrack.min !== Infinity ? frontStats.leftKneeTrack.max - frontStats.leftKneeTrack.min : 0;
         const rRng = frontStats.rightKneeTrack.min !== Infinity ? frontStats.rightKneeTrack.max - frontStats.rightKneeTrack.min : 0;
-        return `<div class="p-3.5 rounded-xl border border-sky-500/40 bg-sky-950/25"><b>전면 무릎 트래킹:</b> 왼무릎 흔들림 ${lRng.toFixed(1)}cm / 오른무릎 흔들림 ${rRng.toFixed(1)}cm (권장 ≤ 1.5cm). 흔들림이 크면 클릿 좌우 위치, Q팩터(스페이서), 인솔을 점검하세요.</div>`;
+        const hipTiltAvg = frontStats.hipTilt.count > 0 ? frontStats.hipTilt.sumAbs / frontStats.hipTilt.count : 0;
+        const shTiltAvg = frontStats.shoulderTilt.count > 0 ? frontStats.shoulderTilt.sumAbs / frontStats.shoulderTilt.count : 0;
+        return `
+          <div class="p-3.5 rounded-xl border ${lRng > 1.8 || rRng > 1.8 ? colorMap.amber : colorMap.emerald}">
+            <div class="flex justify-between font-bold text-white mb-1"><span>전면 무릎 트래킹 (좌우 흔들림)</span><span class="font-mono">왼 ${lRng.toFixed(1)}cm / 오른 ${rRng.toFixed(1)}cm</span></div>
+            <p class="text-slate-200 leading-relaxed">${lRng > 1.8 || rRng > 1.8 ? '페달링 시 무릎이 수직선에서 좌우로 흔들립니다. 클릿 좌우 위치, Q팩터(페달 스페이서), 아치 서포트 인솔을 점검하세요.' : '양쪽 무릎이 발목 수직 기준선을 따라 매우 안정적으로 움직입니다.'}</p>
+          </div>
+          <div class="p-3.5 rounded-xl border ${hipTiltAvg > 3 ? colorMap.amber : colorMap.emerald}">
+            <div class="flex justify-between font-bold text-white mb-1"><span>골반 수평 안정성</span><span class="font-mono">평균 기울기 ${hipTiltAvg.toFixed(1)}°</span></div>
+            <p class="text-slate-200">${hipTiltAvg > 3 ? '골반 좌우 기울기가 다소 큽니다. 안장 높이 또는 다리 길이 비대칭을 확인해 보세요.' : '골반이 수평을 잘 유지하고 있습니다.'}</p>
+          </div>
+          <div class="p-3.5 rounded-xl border ${shTiltAvg > 3 ? colorMap.sky : colorMap.emerald}">
+            <div class="flex justify-between font-bold text-white mb-1"><span>어깨 수평 및 핸들바 균형</span><span class="font-mono">평균 기울기 ${shTiltAvg.toFixed(1)}°</span></div>
+            <p class="text-slate-200">${shTiltAvg > 3 ? '어깨가 한쪽으로 기울어 있습니다. 브레이크 레버 위치와 핸들바 수평을 점검하세요.' : '상체와 어깨 수평이 안정적입니다.'}</p>
+          </div>
+        `;
       }
+
       if (facingSide === 'rear') {
         const hRng = rearStats.rearHipTilt.min !== Infinity ? rearStats.rearHipTilt.max - rearStats.rearHipTilt.min : 0;
         const sAvg = rearStats.rearSpineTilt.count > 0 ? rearStats.rearSpineTilt.sumAbs / rearStats.rearSpineTilt.count : 0;
-        return `<div class="p-3.5 rounded-xl border border-pink-500/40 bg-pink-950/25"><b>후면 골반/척추 분석:</b> 골반 시소 변화폭 ${hRng.toFixed(1)}° (권장 ≤ 4.0°), 척추 평균 기울기 ${sAvg.toFixed(1)}° (권장 ≤ 3.0°). 골반이 크게 흔들리면 안장을 3~5mm 낮춰보세요.</div>`;
+        const swayRng = rearStats.rearHipSway.min !== Infinity ? rearStats.rearHipSway.max - rearStats.rearHipSway.min : 0;
+        return `
+          <div class="p-3.5 rounded-xl border ${hRng > 4.5 ? colorMap.rose : colorMap.emerald}">
+            <div class="flex justify-between font-bold text-white mb-1"><span>골반 시소 현상 (안장 높이 검증)</span><span class="font-mono">변화폭 ${hRng.toFixed(1)}° (권장 ≤ 4.0°)</span></div>
+            <p class="text-slate-200 leading-relaxed">${hRng > 4.5 ? '엉덩이가 좌우로 들썩이고 있습니다. 안장이 높을 가능성이 매우 높으니 3~5mm 낮춰보세요.' : '골반이 안장에 단단히 고정되어 있습니다. 안장 높이가 안정적입니다.'}</p>
+          </div>
+          <div class="p-3.5 rounded-xl border ${swayRng > 2.5 ? colorMap.amber : colorMap.emerald}">
+            <div class="flex justify-between font-bold text-white mb-1"><span>골반 좌우 치우침 (Sway)</span><span class="font-mono">범위 ${swayRng.toFixed(1)} cm</span></div>
+            <p class="text-slate-200">${swayRng > 2.5 ? '엉덩이 중심이 좌우로 흔들립니다. 안장 코 정렬과 클릿 각도를 점검하세요.' : '페달링 중 골반 중심선이 잘 유지됩니다.'}</p>
+          </div>
+          <div class="p-3.5 rounded-xl border ${sAvg > 3.5 ? colorMap.amber : colorMap.sky}">
+            <div class="flex justify-between font-bold text-white mb-1"><span>척추 수직 정렬</span><span class="font-mono">평균 기울기 ${sAvg.toFixed(1)}°</span></div>
+            <p class="text-slate-200">${sAvg > 3.5 ? '상체가 한쪽으로 기울어져 있습니다. 코어 근력 불균형 또는 레버 비대칭을 확인하세요.' : '척추가 중심선을 따라 곧게 정렬되어 있습니다.'}</p>
+          </div>
+        `;
       }
-      const r = FIT_PRESETS[currentPresetKey].ranges;
+
+      // 측면 모드 (상세 진단 + SVG 애니메이션)
       const kn = angleStats.knee.countMax > 0 ? angleStats.knee.sumMax / angleStats.knee.countMax : (angleStats.knee.max !== -Infinity ? angleStats.knee.max : null);
       const hp = angleStats.hip.countMin > 0 ? angleStats.hip.sumMin / angleStats.hip.countMin : (angleStats.hip.min !== Infinity ? angleStats.hip.min : null);
       const tr = angleStats.torso.current;
-      const items = [];
-      if (kn !== null) items.push(`<div class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/25"><b>무릎(최대):</b> ${kn.toFixed(1)}° (권장 ${r.kneeMax[0]}~${r.kneeMax[1]}°) — ${kn < r.kneeMax[0] ? '안장이 낮습니다. 높여보세요.' : kn > r.kneeMax[1] ? '안장이 높습니다. 낮춰보세요.' : '적정 범위입니다.'}</div>`);
-      if (hp !== null) items.push(`<div class="p-3 rounded-xl border border-violet-500/40 bg-violet-950/25"><b>고관절(최소):</b> ${hp.toFixed(1)}° (권장 ${r.hipMin[0]}~${r.hipMin[1]}°) — ${hp < r.hipMin[0] ? '상사점에서 접힙니다. 핸들바 높이 또는 안장 전진을 검토하세요.' : '여유가 좋습니다.'}</div>`);
-      if (tr !== null) items.push(`<div class="p-3 rounded-xl border border-sky-500/40 bg-sky-950/25"><b>상체 각도:</b> ${tr.toFixed(1)}° (권장 ${r.torso[0]}~${r.torso[1]}°)</div>`);
-      return items.length ? items.join('') : '<div class="p-4 text-center text-slate-400">영상을 재생해 각도를 먼저 측정해 주세요.</div>';
+      const el = angleStats.elbow.current;
+      const an = angleStats.ankle.countMax > 0 ? angleStats.ankle.sumMax / angleStats.ankle.countMax : (angleStats.ankle.max !== -Infinity ? angleStats.ankle.max : null);
+      const avgKops = pedalCrank9SamplesCm.length > 0 ? pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length : null;
+
+      let saddleYDir = 0, saddleXDir = 0, barDir = 0, cleatDir = 0;
+      const cards = [];
+
+      if (kn !== null) {
+        const [min, max] = r.kneeMax;
+        if (kn < min) {
+          saddleYDir = -1;
+          const mm = Math.max(3, Math.round((min - kn) * 2.5));
+          cards.push({ title: '무릎 (최대 이완)', status: '낮음', color: 'amber', val: `${kn.toFixed(1)}°`, range: `${min}°~${max}°`, tip: `권장보다 ${(min - kn).toFixed(1)}° 작습니다. 안장이 낮으므로 약 <b>+${mm}mm 높여보세요</b>.` });
+        } else if (kn > max) {
+          saddleYDir = 1;
+          const mm = Math.max(3, Math.round((kn - max) * 2.5));
+          cards.push({ title: '무릎 (최대 이완)', status: '높음', color: 'rose', val: `${kn.toFixed(1)}°`, range: `${min}°~${max}°`, tip: `권장보다 ${(kn - max).toFixed(1)}° 큽니다. 골반 들썩임과 햄스트링 부담을 줄이려면 안장을 약 <b>-${mm}mm 낮춰보세요</b>.` });
+        } else {
+          cards.push({ title: '무릎 (최대 이완)', status: '적정', color: 'emerald', val: `${kn.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '안장 높이가 선택한 기준의 권장 범위 안에 잘 들어와 있습니다.' });
+        }
+      }
+
+      if (hp !== null) {
+        const [min, max] = r.hipMin;
+        if (hp < min) {
+          barDir = -1;
+          cleatDir = -1;
+          cards.push({ title: '고관절 (최소 굴곡)', status: '좁음(접힘)', color: 'rose', val: `${hp.toFixed(1)}°`, range: `${min}°~${max}°`, tip: `상사점 부근에서 골반이 ${(min - hp).toFixed(1)}° 더 접힙니다. <b>핸들바를 높이거나 안장을 전진</b>해 고관절 공간을 열어주세요.` });
+        } else {
+          cards.push({ title: '고관절 (최소 굴곡)', status: '적정', color: 'emerald', val: `${hp.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상사점에서 고관절이 원활하게 열려 호흡과 파워 전달이 좋습니다.' });
+        }
+      }
+
+      if (tr !== null) {
+        const [min, max] = r.torso;
+        if (tr < min) {
+          barDir = -1;
+          cards.push({ title: '상체 각도', status: '숙여짐', color: 'amber', val: `${tr.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상체가 권장보다 더 숙여져 있습니다. 스템 스페이서를 추가해 핸들바를 살짝 높여보세요.' });
+        } else if (tr > max) {
+          barDir = 1;
+          cards.push({ title: '상체 각도', status: '세워짐', color: 'sky', val: `${tr.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상체가 권장보다 세워져 있습니다. 더 에어로한 포지션을 원하면 스페이서를 빼거나 스템을 낮춰보세요.' });
+        } else {
+          cards.push({ title: '상체 각도', status: '적정', color: 'emerald', val: `${tr.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상체 각도가 선택한 피팅 성향에 잘 맞습니다.' });
+        }
+      }
+
+      if (el !== null) {
+        const [min, max] = r.elbow;
+        if (el > max) cards.push({ title: '팔꿈치 여유각', status: '과신전', color: 'amber', val: `${el.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '팔이 너무 펴져 있습니다. 스템을 10mm 줄이거나 안장을 살짝 앞으로 당겨 노면 충격 흡수 여유를 만드세요.' });
+        else if (el < min) cards.push({ title: '팔꿈치 여유각', status: '좁음', color: 'sky', val: `${el.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '팔이 많이 굽혀져 있습니다. 필요 시 스템을 조금 늘려보세요.' });
+        else cards.push({ title: '팔꿈치 여유각', status: '적정', color: 'emerald', val: `${el.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '충격 흡수와 조향 안정성에 좋은 적정 여유각입니다.' });
+      }
+
+      if (avgKops !== null) {
+        const [kMin, kMax] = r.kops || [-1.5, 1.5];
+        if (avgKops > kMax) {
+          saddleXDir = -1;
+          cards.push({ title: '크랭크 9시 KOPS (무릎-페달)', status: '앞쪽', color: 'amber', val: `+${avgKops.toFixed(1)} cm`, range: `${kMin} ~ ${kMax} cm`, tip: `권장보다 무릎이 앞쪽입니다. 안장을 약 <b>${Math.min(15, Math.round((avgKops - kMax) * 6))}mm 뒤로 이동(후퇴)</b>해 보세요.` });
+        } else if (avgKops < kMin) {
+          saddleXDir = 1;
+          cards.push({ title: '크랭크 9시 KOPS (무릎-페달)', status: '뒤쪽', color: 'sky', val: `${avgKops.toFixed(1)} cm`, range: `${kMin} ~ ${kMax} cm`, tip: `권장보다 무릎이 뒤쪽입니다. 안장을 약 <b>${Math.min(15, Math.round((kMin - avgKops) * 6))}mm 앞으로 이동(전진)</b>해 보세요.` });
+        } else {
+          cards.push({ title: '크랭크 9시 KOPS (무릎-페달)', status: '적정', color: 'emerald', val: `${avgKops >= 0 ? '+' : ''}${avgKops.toFixed(1)} cm`, range: `${kMin} ~ ${kMax} cm`, tip: `선택한 기준(${preset.label})의 권장 KOPS 범위 안에 잘 들어와 있습니다.` });
+        }
+      }
+
+      if (an !== null && an > r.ankleMax[1]) cleatDir = -1;
+
+      if (!cards.length) {
+        return '<div class="p-4 text-center text-slate-400">영상을 재생해 각도를 먼저 측정해 주세요.</div>';
+      }
+
+      const svgHtml = buildAdjustmentSvg(saddleYDir, saddleXDir, barDir, cleatDir);
+      const cardsHtml = cards.map(c => `
+        <div class="p-3.5 rounded-xl border ${colorMap[c.color]} flex flex-col gap-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-white">${c.title}</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900/70">${c.val} (권장 ${c.range}) · ${c.status}</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed">${c.tip}</p>
+        </div>
+      `).join('');
+
+      return `${svgHtml}${cardsHtml}`;
+    }
+
+    function buildPedalEfficiencyHTML() {
+      if (facingSide === 'front' || facingSide === 'rear') {
+        return { score: facingSide === 'rear' && rearStats.rearHipTilt.min !== Infinity && (rearStats.rearHipTilt.max - rearStats.rearHipTilt.min) > 5 ? 68 : 88, html: buildAdviceHTML() };
+      }
+      const r = FIT_PRESETS[currentPresetKey].ranges;
+      const metrics = [];
+      let totalScore = 0, weightSum = 0;
+
+      // 1. 무릎 가동범위 (ROM)
+      if (angleStats.knee.min !== Infinity && angleStats.knee.max !== -Infinity) {
+        const rom = angleStats.knee.max - angleStats.knee.min;
+        const sc = rom >= 60 && rom <= 82 ? 95 : rom >= 50 && rom <= 92 ? 80 : 65;
+        totalScore += sc * 0.3; weightSum += 0.3;
+        metrics.push({ label: '무릎 가동 범위 (ROM)', val: `${rom.toFixed(1)}°`, score: sc, note: sc >= 90 ? '이상적인 페달링 스트로크 범위입니다.' : '크랭크 길이 또는 안장 높이를 점검해 보세요.' });
+      }
+      // 2. 발목 안정성 (Ankling)
+      if (angleStats.ankle.min !== Infinity && angleStats.ankle.max !== -Infinity) {
+        const rng = angleStats.ankle.max - angleStats.ankle.min;
+        const sc = rng <= 22 ? 95 : rng <= 32 ? 80 : 60;
+        totalScore += sc * 0.25; weightSum += 0.25;
+        metrics.push({ label: '발목 안정성 (Ankling)', val: `변화폭 ${rng.toFixed(1)}°`, score: sc, note: sc >= 90 ? '발목 에너지 손실이 매우 적습니다.' : '발목이 흔들립니다. 클릿을 뒤쪽(미드풋)으로 옮겨보세요.' });
+      }
+      // 3. 고관절 열림
+      const hp = angleStats.hip.countMin > 0 ? angleStats.hip.sumMin / angleStats.hip.countMin : (angleStats.hip.min !== Infinity ? angleStats.hip.min : null);
+      if (hp !== null) {
+        const sc = hp >= r.hipMin[0] ? 95 : hp >= r.hipMin[0] - 5 ? 78 : 58;
+        totalScore += sc * 0.25; weightSum += 0.25;
+        metrics.push({ label: '상사점 고관절 여유', val: `${hp.toFixed(1)}°`, score: sc, note: sc >= 90 ? '복부-허벅지 간섭 없이 파워가 잘 실립니다.' : '상사점에서 골반이 접혀 호흡과 둔근 파워가 줄어들 수 있습니다.' });
+      }
+      // 4. 상체 안정성
+      if (angleStats.torso.min !== Infinity && angleStats.torso.max !== -Infinity) {
+        const rng = angleStats.torso.max - angleStats.torso.min;
+        const sc = rng <= 4.5 ? 96 : rng <= 8 ? 82 : 65;
+        totalScore += sc * 0.2; weightSum += 0.2;
+        metrics.push({ label: '상체 코어 안정성', val: `변화폭 ${rng.toFixed(1)}°`, score: sc, note: sc >= 90 ? '페달링 중 상체 흔들림이 거의 없습니다.' : '상체가 들썩입니다. 안장 높이 또는 리치를 확인하세요.' });
+      }
+
+      const finalScore = weightSum > 0 ? Math.round(totalScore / weightSum) : 80;
+      const html = metrics.length ? metrics.map(m => `
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">${m.label}</span>
+            <span class="font-mono text-sky-300 font-bold">${m.val} (${m.score}점)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
+            <div class="h-full rounded-full ${m.score >= 85 ? 'bg-emerald-400' : m.score >= 70 ? 'bg-amber-400' : 'bg-rose-400'}" style="width:${m.score}%"></div>
+          </div>
+          <p class="text-slate-300 text-[11px]">${m.note}</p>
+        </div>
+      `).join('') : '<div class="p-4 text-center text-slate-400">영상을 재생해 데이터를 먼저 수집해 주세요.</div>';
+
+      return { score: finalScore, html };
     }
 
     btnOpenFitAdvice.addEventListener('click', () => {
@@ -944,11 +1267,9 @@
     [btnCloseFitAdvice, btnCloseFitAdviceBottom].forEach(b => b.addEventListener('click', () => fitAdviceModal.classList.add('hidden')));
 
     btnOpenPedalEfficiency.addEventListener('click', () => {
-      let score = 88;
-      if (facingSide === 'rear' && rearStats.rearHipTilt.min !== Infinity && (rearStats.rearHipTilt.max - rearStats.rearHipTilt.min) > 5) score = 68;
-      if (facingSide === 'front' && frontStats.leftKneeTrack.min !== Infinity && (frontStats.leftKneeTrack.max - frontStats.leftKneeTrack.min) > 2.0) score = 72;
-      pedalScoreBadge.textContent = `${score}점 · ${score >= 85 ? '우수' : '보완 필요'}`;
-      pedalBody.innerHTML = buildAdviceHTML();
+      const res = buildPedalEfficiencyHTML();
+      pedalScoreBadge.textContent = `${res.score}점 · ${res.score >= 85 ? '우수' : res.score >= 70 ? '양호' : '보완 필요'}`;
+      pedalBody.innerHTML = res.html;
       pedalModal.classList.remove('hidden');
     });
     [btnClosePedal, btnClosePedalBottom].forEach(b => b.addEventListener('click', () => pedalModal.classList.add('hidden')));
