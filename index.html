@@ -1027,13 +1027,13 @@
       const hoodColor = barDir !== 0 ? '#60a5fa' : '#f8fafc';
 
       const saddleBadge = saddleLabel ? `
-        <g style="transform: translate(0px, ${saddleShiftY * 0.4}px); transition: transform 1.8s cubic-bezier(0.22,1,0.36,1);">
+        <g style="transform: translate(0px, ${saddleShiftY * 0.4}px); transition: transform 2.6s cubic-bezier(0.22,1,0.36,1);">
           <rect x="84" y="-12" width="84" height="22" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.2"/>
           <text x="126" y="2.5" fill="#6ee7b7" font-size="11" font-weight="bold" text-anchor="middle">${saddleLabel}</text>
         </g>` : '';
 
       const barBadge = barLabel ? `
-        <g style="transform: translate(0px, ${barShiftY * 0.4}px); transition: transform 1.8s cubic-bezier(0.22,1,0.36,1);">
+        <g style="transform: translate(0px, ${barShiftY * 0.4}px); transition: transform 2.6s cubic-bezier(0.22,1,0.36,1);">
           <rect x="210" y="-6" width="88" height="22" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="1.2"/>
           <text x="254" y="8.5" fill="#fde68a" font-size="11" font-weight="bold" text-anchor="middle">${barLabel}</text>
         </g>` : '';
@@ -1056,8 +1056,8 @@
               0% { transform: translate(0px, 0px); }
               100% { transform: translate(0px, ${barShiftY}px); }
             }
-            .anim-guide-saddle { animation: guideSaddleMove 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-            .anim-guide-bar { animation: guideBarMove 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+            .anim-guide-saddle { animation: guideSaddleMove 3.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+            .anim-guide-bar { animation: guideBarMove 3.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
           </style>
           <div class="flex items-center justify-between text-xs">
             <span class="font-bold text-white">🚲 조정 부위 이미지 가이드 (54 사이즈 실측 비율)</span>
@@ -1065,17 +1065,17 @@
           </div>
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 flex justify-center">
             <svg viewBox="0 -42 360 262" class="w-full max-w-[460px] h-auto">
-              <!-- 지면 기준선 (y=200) -->
-              <line x1="12" y1="200" x2="348" y2="200" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
-              <!-- 뒷바퀴 700c (r=64.6mm환산, hub=84.0,135.4) -->
-              <circle cx="84.0" cy="135.4" r="62.2" fill="none" stroke="#475569" stroke-width="4.8"/>
-              <circle cx="84.0" cy="135.4" r="57.2" fill="none" stroke="#64748b" stroke-width="1.2"/>
-              <circle cx="84.0" cy="135.4" r="51.5" fill="none" stroke="#1e293b" stroke-width="1"/>
+              <!-- 지면 기준선 (y=192.3) -->
+              <line x1="12" y1="192.3" x2="348" y2="192.3" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <!-- 뒷바퀴 700c (프레임 대비 정상 비율, hub=84.0,135.4) -->
+              <circle cx="84.0" cy="135.4" r="54.5" fill="none" stroke="#475569" stroke-width="4.5"/>
+              <circle cx="84.0" cy="135.4" r="50.0" fill="none" stroke="#64748b" stroke-width="1.2"/>
+              <circle cx="84.0" cy="135.4" r="44.5" fill="none" stroke="#1e293b" stroke-width="1"/>
               <circle cx="84.0" cy="135.4" r="4" fill="#94a3b8"/>
               <!-- 앞바퀴 700c (wheelbase 986mm -> hub=271.3,135.4) -->
-              <circle cx="271.3" cy="135.4" r="62.2" fill="none" stroke="#475569" stroke-width="4.8"/>
-              <circle cx="271.3" cy="135.4" r="57.2" fill="none" stroke="#64748b" stroke-width="1.2"/>
-              <circle cx="271.3" cy="135.4" r="51.5" fill="none" stroke="#1e293b" stroke-width="1"/>
+              <circle cx="271.3" cy="135.4" r="54.5" fill="none" stroke="#475569" stroke-width="4.5"/>
+              <circle cx="271.3" cy="135.4" r="50.0" fill="none" stroke="#64748b" stroke-width="1.2"/>
+              <circle cx="271.3" cy="135.4" r="44.5" fill="none" stroke="#1e293b" stroke-width="1"/>
               <circle cx="271.3" cy="135.4" r="4" fill="#94a3b8"/>
               <!-- 프레임 (54사이즈 실측 지오메트리) -->
               <!-- 체인스테이 410mm -->
@@ -1100,7 +1100,7 @@
               ${(saddleYDir !== 0 || saddleXDir !== 0) ? `
               <g opacity="0.3" stroke-dasharray="3 2">
                 <line x1="136.0" y1="62.7" x2="125.6" y2="26.4" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/>
-                <path d="M 103.6 26.4 Q 124.0 23.4 143.6 26.4 Q 145.6 28.4 141.6 29.4 L 105.6 29.4 Q 101.6 28.4 103.6 26.4 Z" fill="#94a3b8"/>
+                <path d="M 115.6 26.4 Q 133.6 23.4 151.6 26.4 Q 153.6 28.4 149.6 29.4 L 117.6 29.4 Q 113.6 28.4 115.6 26.4 Z" fill="#94a3b8"/>
               </g>` : ''}
               ${barDir !== 0 ? `
               <g opacity="0.3" stroke-dasharray="3 2">
@@ -1108,10 +1108,10 @@
                 <line x1="231.0" y1="37.2" x2="251.0" y2="36.2" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/>
                 <path d="M 251.0 36.2 L 260.0 36.2 C 268.0 36.2 269.5 41.5 268.5 48.0 C 267.5 53.5 263.5 56.8 256.5 57.2 L 245.5 58.2" fill="none" stroke="#94a3b8" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
               </g>` : ''}
-              <!-- 안장 & 싯포스트 (74도 연장, 시트포스트 1.3배 / 노란 원 비율 반영) -->
+              <!-- 안장 & 싯포스트 (시트포스트 끝점 125.6 기준: 뒤쪽 짧게 10px / 앞쪽 길게 26px) -->
               <g class="anim-guide-saddle">
                 <line x1="136.0" y1="62.7" x2="125.6" y2="26.4" stroke="${saddleColor}" stroke-width="4.2" stroke-linecap="round"/>
-                <path d="M 103.6 26.4 Q 124.0 23.4 143.6 26.4 Q 145.6 28.4 141.6 29.4 L 105.6 29.4 Q 101.6 28.4 103.6 26.4 Z" fill="${saddleYDir !== 0 || saddleXDir !== 0 ? '#34d399' : '#f8fafc'}"/>
+                <path d="M 115.6 26.4 Q 133.6 23.4 151.6 26.4 Q 153.6 28.4 149.6 29.4 L 117.6 29.4 Q 113.6 28.4 115.6 26.4 Z" fill="${saddleYDir !== 0 || saddleXDir !== 0 ? '#34d399' : '#f8fafc'}"/>
                 ${saddleBadge}
               </g>
               <!-- 스템 & 컴팩트 드롭바 -->
