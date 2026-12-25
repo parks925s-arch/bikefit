@@ -142,6 +142,12 @@
             <button id="btnToggleKneeTrail" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-medium">궤적 ON</button>
             <button id="btnToggleLabels" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium">라벨 ON</button>
             <button id="btnSavePng" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs disabled:opacity-40" disabled>PNG 저장</button>
+            <div class="flex items-center gap-0.5 bg-slate-800 border border-slate-700 rounded-xl px-1 py-0.5 text-xs">
+              <button id="btnZoomOut" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200" title="축소">－</button>
+              <span id="zoomLevelLabel" class="px-1.5 font-mono text-[11px] text-emerald-300 min-w-[38px] text-center">1.0x</span>
+              <button id="btnZoomIn" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200" title="확대">＋</button>
+              <button id="btnZoomReset" class="px-1.5 py-1 rounded-lg hover:bg-slate-700 text-slate-400 text-[10px]" title="화면 초기화">초기화</button>
+            </div>
           </div>
         </div>
 
@@ -373,6 +379,10 @@
     const btnToggleKneeTrail = document.getElementById('btnToggleKneeTrail');
     const btnToggleLabels = document.getElementById('btnToggleLabels');
     const btnSavePng = document.getElementById('btnSavePng');
+    const btnZoomOut = document.getElementById('btnZoomOut');
+    const btnZoomIn = document.getElementById('btnZoomIn');
+    const btnZoomReset = document.getElementById('btnZoomReset');
+    const zoomLevelLabel = document.getElementById('zoomLevelLabel');
     const inputCrankLength = document.getElementById('inputCrankLength');
     const inputShinLength = document.getElementById('inputShinLength');
     const scaleSourceLabel = document.getElementById('scaleSourceLabel');
@@ -441,6 +451,61 @@
     let frontRightTrail = [];
     let rearHipTrail = [];
     const KNEE_TRAIL_MAX = 45;
+
+    // 화면 확대/이동(Zoom & Pan) 상태
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let panMoved = false;
+
+    function applyZoomTransform() {
+      const maxPanX = (dropZone.clientWidth * (zoomScale - 1)) / 2;
+      const maxPanY = (dropZone.clientHeight * (zoomScale - 1)) / 2;
+      panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+      panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+      const t = zoomScale === 1 ? '' : `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+      videoEl.style.transformOrigin = 'center center';
+      overlayCanvas.style.transformOrigin = 'center center';
+      videoEl.style.transform = t;
+      overlayCanvas.style.transform = t;
+      if (zoomLevelLabel) zoomLevelLabel.textContent = `${zoomScale.toFixed(1)}x`;
+    }
+
+    function setZoom(next) {
+      zoomScale = Math.max(1.0, Math.min(4.0, next));
+      if (zoomScale === 1.0) { panX = 0; panY = 0; }
+      applyZoomTransform();
+    }
+
+    btnZoomIn?.addEventListener('click', () => setZoom(zoomScale + 0.5));
+    btnZoomOut?.addEventListener('click', () => setZoom(zoomScale - 0.5));
+    btnZoomReset?.addEventListener('click', () => setZoom(1.0));
+
+    dropZone.addEventListener('wheel', (e) => {
+      if (videoEl.classList.contains('hidden')) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom(zoomScale + delta);
+    }, { passive: false });
+
+    overlayCanvas.addEventListener('pointerdown', (e) => {
+      if (zoomScale <= 1.0 || isSettingBB || isSettingCrankScale) return;
+      isPanning = true;
+      panMoved = false;
+      panStartX = e.clientX - panX;
+      panStartY = e.clientY - panY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isPanning) return;
+      panX = e.clientX - panStartX;
+      panY = e.clientY - panStartY;
+      panMoved = true;
+      applyZoomTransform();
+    });
+    window.addEventListener('pointerup', () => { isPanning = false; });
 
     let rangeStartSec = null;
     let rangeEndSec = null;
@@ -979,10 +1044,13 @@
     btnSetCrankScale.addEventListener('click', () => { if (!bbPointNorm) return showToast('먼저 BB 센터를 찍으세요.'); isSettingCrankScale = !isSettingCrankScale; isSettingBB = false; bbModeBadge.classList.toggle('hidden', !isSettingCrankScale); bbModeBadge.textContent = '크랭크 9시 페달 축을 클릭하세요'; });
     btnClearBB.addEventListener('click', () => { bbPointNorm = null; calibratedPxToCm = null; btnClearBB.classList.add('hidden'); scaleSourceLabel.textContent = '정강이 길이 추정 기준'; resetStats(); });
     overlayCanvas.addEventListener('click', e => {
+      if (panMoved) { panMoved = false; return; }
       if (!isSettingBB && !isSettingCrankScale) return;
       const r = overlayCanvas.getBoundingClientRect();
       const { ox, oy, dw, dh } = getVideoDrawMetrics();
-      const nx = (e.clientX - r.left - ox) / dw, ny = (e.clientY - r.top - oy) / dh;
+      const localX = (e.clientX - r.left) * (overlayCanvas.width / r.width);
+      const localY = (e.clientY - r.top) * (overlayCanvas.height / r.height);
+      const nx = (localX - ox) / dw, ny = (localY - oy) / dh;
       if (isSettingBB) { bbPointNorm = { x: nx, y: ny }; isSettingBB = false; bbModeBadge.classList.add('hidden'); overlayCanvas.style.cursor = 'default'; btnClearBB.classList.remove('hidden'); showToast('BB 지정 완료'); }
       else if (isSettingCrankScale && bbPointNorm) {
         const pxLen = Math.hypot((nx - bbPointNorm.x) * dw, (ny - bbPointNorm.y) * dh);
