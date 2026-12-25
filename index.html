@@ -1064,7 +1064,7 @@
             <span class="text-[11px] text-slate-400">강조된 부위가 추천 방향으로 움직입니다.</span>
           </div>
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 flex justify-center">
-            <svg viewBox="0 -24 360 244" class="w-full max-w-[460px] h-auto">
+            <svg viewBox="0 -42 360 262" class="w-full max-w-[460px] h-auto">
               <!-- 지면 기준선 (y=200) -->
               <line x1="12" y1="200" x2="348" y2="200" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
               <!-- 뒷바퀴 700c (r=64.6mm환산, hub=84.0,135.4) -->
@@ -1096,10 +1096,22 @@
               <circle cx="160.7" cy="149.1" r="10.5" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
               <line x1="160.7" y1="149.1" x2="192.1" y2="149.1" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round"/>
               <rect x="186.5" y="146.1" width="11.5" height="6" rx="2" fill="${cleatDir !== 0 ? '#fbbf24' : '#94a3b8'}"/>
-              <!-- 안장 & 싯포스트 (74도 연장, 시트포스트 1.3배 / 안장 뒤 절반·앞 1.3배) -->
+              <!-- 기존 위치 음영 (고스트 실루엣) -->
+              ${(saddleYDir !== 0 || saddleXDir !== 0) ? `
+              <g opacity="0.3" stroke-dasharray="3 2">
+                <line x1="136.0" y1="62.7" x2="125.6" y2="26.4" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M 103.6 26.4 Q 124.0 23.4 143.6 26.4 Q 145.6 28.4 141.6 29.4 L 105.6 29.4 Q 101.6 28.4 103.6 26.4 Z" fill="#94a3b8"/>
+              </g>` : ''}
+              ${barDir !== 0 ? `
+              <g opacity="0.3" stroke-dasharray="3 2">
+                <line x1="233.7" y1="45.7" x2="231.0" y2="37.2" stroke="#94a3b8" stroke-width="4.8" stroke-linecap="round"/>
+                <line x1="231.0" y1="37.2" x2="251.0" y2="36.2" stroke="#94a3b8" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M 251.0 36.2 L 260.0 36.2 C 268.0 36.2 269.5 41.5 268.5 48.0 C 267.5 53.5 263.5 56.8 256.5 57.2 L 245.5 58.2" fill="none" stroke="#94a3b8" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>` : ''}
+              <!-- 안장 & 싯포스트 (74도 연장, 시트포스트 1.3배 / 노란 원 비율 반영) -->
               <g class="anim-guide-saddle">
                 <line x1="136.0" y1="62.7" x2="125.6" y2="26.4" stroke="${saddleColor}" stroke-width="4.2" stroke-linecap="round"/>
-                <path d="M 114.1 26.4 Q 130.0 23.4 151.6 26.4 Q 153.6 28.4 149.6 29.4 L 116.1 29.4 Q 112.1 28.4 114.1 26.4 Z" fill="${saddleYDir !== 0 || saddleXDir !== 0 ? '#34d399' : '#f8fafc'}"/>
+                <path d="M 103.6 26.4 Q 124.0 23.4 143.6 26.4 Q 145.6 28.4 141.6 29.4 L 105.6 29.4 Q 101.6 28.4 103.6 26.4 Z" fill="${saddleYDir !== 0 || saddleXDir !== 0 ? '#34d399' : '#f8fafc'}"/>
                 ${saddleBadge}
               </g>
               <!-- 스템 & 컴팩트 드롭바 -->
