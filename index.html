@@ -3,68 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="자전거 피팅" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>자전거 피팅 각도 분석기</title>
-  <!-- Tailwind CSS -->
+  <title>자전거 피팅 각도 분석기 (4면 AI 분석)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans KR -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', 'Noto Sans KR', sans-serif;
-    }
-    /* 커스텀 스크롤바 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #1e293b;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #475569;
-      border-radius: 9999px;
-    }
-    /* 타임라인 위 분석 구간 바 */
-    .timeline-container {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    body { font-family: 'Inter', 'Noto Sans KR', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+    .timeline-container { position: relative; display: flex; align-items: center; }
     .range-highlight-bar {
-      position: absolute;
-      height: 6px;
-      background: rgba(16, 185, 129, 0.75);
-      border-radius: 9999px;
-      pointer-events: none;
-      z-index: 1;
+      position: absolute; height: 6px; background: rgba(16, 185, 129, 0.75);
+      border-radius: 9999px; pointer-events: none; z-index: 1;
     }
-    #timelineSlider {
-      position: relative;
-      z-index: 2;
-      background: transparent;
-    }
-    /* 모바일/태블릿 터치 시 캔버스 드래그가 페이지 스크롤과 충돌하지 않도록 설정 */
-    #overlayCanvas {
-      touch-action: none;
-    }
-    /* 모바일 터치 하이라이트 제거 및 스크롤 부드럽게 */
-    button, label, select, input {
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
-      overflow-x: hidden;
-      max-width: 100vw;
-    }
+    #timelineSlider { position: relative; z-index: 2; background: transparent; }
+    #overlayCanvas { touch-action: none; }
+    button, label, select, input { -webkit-tap-highlight-color: transparent; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
   <!-- 상단 헤더 -->
   <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
@@ -78,47 +37,38 @@
       </div>
       <div>
         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">자전거 피팅 각도 분석기</h1>
-        <p class="text-xs text-slate-400">브라우저 내 AI 실시간 관절 각도 · KOPS(페달 중심 대비 무릎 거리) 측정</p>
+        <p class="text-xs text-slate-400">좌/우 측면 · 전면 무릎 트래킹 · 후면 골반/척추 AI 분석</p>
       </div>
     </div>
 
-    <!-- AI 모델 상태 & 방향 고정 토글 -->
     <div class="flex flex-wrap items-center gap-2">
       <div id="modelStatus" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
         <span>AI 모델 로딩 중...</span>
       </div>
 
-      <!-- 좌/우 진행 방향 (측면 고정) -->
-      <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-medium">
-        <button id="btnDirLeft" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition" title="라이더가 왼쪽을 바라볼 때 (왼다리 고정)">
-          좌측 진행 (왼다리)
-        </button>
-        <button id="btnDirRight" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition" title="라이더가 오른쪽을 바라볼 때 (오른다리 고정)">
-          우측 진행 (오른다리)
-        </button>
+      <!-- 4면 모드 전환 버튼 -->
+      <div class="flex flex-wrap bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-medium gap-0.5">
+        <button id="btnDirLeft" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white transition">좌측 진행 (왼다리)</button>
+        <button id="btnDirRight" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">우측 진행 (오른다리)</button>
+        <button id="btnDirFront" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">전면 트래킹</button>
+        <button id="btnDirRear" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">후면 분석</button>
       </div>
 
-      <!-- 분석 모드 전환: 영상 파일 vs 실시간 카메라 -->
+      <!-- 입력 소스 전환 -->
       <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-medium">
-        <button id="btnModeVideo" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white transition">
-          영상 분석
-        </button>
-        <button id="btnModeCamera" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">
-          카메라 분석
-        </button>
+        <button id="btnModeVideo" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white transition">영상</button>
+        <button id="btnModeCamera" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">카메라</button>
       </div>
     </div>
   </header>
 
   <!-- 메인 콘텐츠 -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-x-hidden">
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-    <!-- 좌측: 비디오 플레이어 + 오버레이 캔버스 + 컨트롤 (8컬럼) -->
-    <section class="lg:col-span-8 w-full min-w-0 flex flex-col gap-3">
-      <!-- 영상 영역 -->
-      <div id="dropZone" class="relative w-full max-w-full bg-slate-900 border-2 border-dashed border-slate-700 rounded-2xl overflow-hidden flex items-center justify-center min-h-[320px] sm:min-h-[420px] aspect-[3/4] sm:aspect-video">
-        <!-- 업로드 안내 -->
+    <!-- 좌측: 비디오 & 오버레이 캔버스 & 컨트롤 (8컬럼) -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <div id="dropZone" class="relative bg-slate-900 border-2 border-dashed border-slate-700 rounded-2xl overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[440px] aspect-video">
         <div id="uploadPrompt" class="text-center p-6 flex flex-col items-center gap-3 z-10">
           <div class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -126,26 +76,22 @@
             </svg>
           </div>
           <div>
-            <p class="text-sm sm:text-base font-semibold text-slate-100">측면 페달링 동영상을 선택하거나 끌어다 놓으세요</p>
-            <p class="text-xs text-slate-400 mt-1">MP4, MOV, WebM 지원 · 영상은 외부 서버로 전송되지 않습니다</p>
+            <p class="text-sm sm:text-base font-semibold text-slate-100">페달링 동영상을 선택하거나 끌어다 놓으세요</p>
+            <p class="text-xs text-slate-400 mt-1">측면 · 전면 · 후면 영상 지원 · 외부 서버로 전송되지 않습니다</p>
           </div>
-          <label class="mt-1 cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg shadow-emerald-900/30">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
+          <label class="mt-1 cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-lg">
             동영상 파일 선택
             <input id="videoInput" type="file" accept="video/*" class="hidden" />
           </label>
           <button id="btnStartCameraQuick" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-xs font-semibold transition">
-            <span>📷 실시간 카메라로 시작하기</span>
+            <span>실시간 카메라로 시작하기</span>
           </button>
         </div>
 
-        <!-- 실제 비디오 & 오버레이 캔버스 -->
-        <video id="videoEl" class="hidden absolute inset-0 w-full h-full object-contain object-center" playsinline webkit-playsinline muted></video>
+        <video id="videoEl" class="hidden w-full h-full object-contain" playsinline webkit-playsinline muted></video>
         <canvas id="overlayCanvas" class="hidden absolute inset-0 w-full h-full"></canvas>
 
-        <!-- 상단 상태 배지들 -->
+        <!-- 상단 상태 배지 -->
         <div class="absolute top-3 left-3 flex flex-wrap gap-2 pointer-events-none z-20">
           <span id="sideLockBadge" class="hidden px-2.5 py-1 rounded-lg bg-slate-900/85 border border-emerald-500/50 text-emerald-300 text-[11px] font-semibold backdrop-blur">
             LOCKED: L (왼다리)
@@ -153,18 +99,14 @@
           <span id="rangeOutBadge" class="hidden px-2.5 py-1 rounded-lg bg-amber-900/85 border border-amber-500/60 text-amber-200 text-[11px] font-semibold backdrop-blur">
             구간 외 (집계 제외)
           </span>
-          <span id="lockBadge" class="hidden px-2.5 py-1 rounded-lg bg-rose-900/85 border border-rose-500/60 text-rose-200 text-[11px] font-semibold backdrop-blur">
-            <span id="lockBadgeText">튐 차단됨</span>
-          </span>
           <span id="bbModeBadge" class="hidden px-2.5 py-1 rounded-lg bg-sky-900/90 border border-sky-400 text-sky-200 text-[11px] font-semibold backdrop-blur">
-            영상에서 BB 센터(크랭크 축 중심)를 클릭하세요
+            영상에서 BB 센터를 클릭하세요
           </span>
         </div>
       </div>
 
-      <!-- 재생 & 타임라인 컨트롤 바 -->
+      <!-- 재생 & 도구 컨트롤 바 -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
-        <!-- 타임라인 슬라이더 + 구간 하이라이트 -->
         <div class="flex items-center gap-3">
           <span id="currentTimeLabel" class="text-xs font-mono text-slate-300 w-12 text-right">0.0s</span>
           <div class="timeline-container flex-1 h-5">
@@ -175,120 +117,77 @@
           <span id="durationLabel" class="text-xs font-mono text-slate-400 w-12">0.0s</span>
         </div>
 
-        <!-- 버튼 행 -->
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnPlayPause" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 disabled:opacity-40" disabled>
-              <span id="playPauseIcon">▶</span>
-              <span id="playPauseText">재생</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnPlayPause" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1 disabled:opacity-40" disabled>
+              <span id="playPauseIcon">▶</span><span id="playPauseText">재생</span>
             </button>
-            <button id="btnPrevFrame" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition disabled:opacity-40" disabled title="1프레임 뒤로 (←)">
-              -1f
-            </button>
-            <button id="btnNextFrame" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition disabled:opacity-40" disabled title="1프레임 앞으로 (→)">
-              +1f
-            </button>
-            <select id="speedSelect" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
-              <option value="0.1">0.1x (극저속)</option>
-              <option value="0.25">0.25x (초저속)</option>
-              <option value="0.5" selected>0.5x (저속 권장)</option>
-              <option value="1">1.0x (정상)</option>
+            <button id="btnPrevFrame" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 disabled:opacity-40" disabled>-1f</button>
+            <button id="btnNextFrame" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 disabled:opacity-40" disabled>+1f</button>
+            <select id="speedSelect" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200">
+              <option value="0.25">0.25x</option>
+              <option value="0.5" selected>0.5x</option>
+              <option value="1">1.0x</option>
             </select>
-            <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition">
+            <label class="cursor-pointer px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
               영상 변경
               <input id="videoInputSecondary" type="file" accept="video/*" class="hidden" />
             </label>
-            <button id="btnToggleCameraMirror" class="hidden px-2.5 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition">
-              좌우 반전 OFF
-            </button>
-            <button id="btnStopCamera" class="hidden px-2.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
-              카메라 중지
-            </button>
           </div>
-          <!-- 라이브 분석 시작/종료 컨트롤 (카메라 모드 전용) -->
-          <div id="liveRecordControls" class="hidden flex flex-wrap items-center gap-2">
-            <span id="liveRecordStatus" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300">
-              대기 중 (최소 15초)
-            </span>
-            <button id="btnLiveStart" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
-              ● 라이브 분석 시작
-            </button>
-            <button id="btnLiveStop" class="hidden px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs font-semibold transition" disabled>
-              ■ 분석 종료 (15s)
-            </button>
-            <button id="btnLiveRestart" class="hidden px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
-              ↻ 다시 분석하기
-            </button>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnSetBB" class="px-2.5 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-xs font-semibold transition disabled:opacity-40" disabled>BB 찍기</button>
+            <button id="btnSetCrankScale" class="px-2.5 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-300 text-xs font-semibold transition disabled:opacity-40" disabled>크랭크 보정</button>
+            <button id="btnClearBB" class="hidden px-2 py-2 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs">BB 해제</button>
+            <button id="btnToggleKneeTrail" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 text-xs font-medium">궤적 ON</button>
+            <button id="btnToggleLabels" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium">라벨 ON</button>
+            <button id="btnSavePng" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs disabled:opacity-40" disabled>PNG 저장</button>
           </div>
         </div>
 
-        <!-- 수치 반영 구간(Range) 지정 바 (영상 분석 모드 전용) -->
-        <div id="rangeControlBar" class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-semibold text-emerald-400">수치 반영 구간:</span>
-            <input id="inputRangeStart" type="number" step="0.1" min="0" placeholder="시작(초)" class="w-20 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-emerald-500" />
-            <button id="btnSetRangeStartNow" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] transition" title="현재 재생 시점을 시작 시간으로 설정">시작=현재</button>
-            <span class="text-slate-500">~</span>
-            <input id="inputRangeEnd" type="number" step="0.1" min="0" placeholder="종료(초)" class="w-20 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-emerald-500" />
-            <button id="btnSetRangeEndNow" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] transition" title="현재 재생 시점을 종료 시간으로 설정">종료=현재</button>
-            <button id="btnApplyRange" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 font-medium transition">적용</button>
-            <button id="btnClearRange" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 hover:text-slate-200 text-[11px] transition" title="분석 구간 해제 (전체 영상)">해제</button>
-            <label class="flex items-center gap-1.5 ml-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer">
-              <input id="toggleLoopRange" type="checkbox" class="w-3.5 h-3.5 accent-emerald-500 rounded" />
-              <span>구간 반복</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- BB 센터 · 크랭크 보정 · 시각화 도구 바 (영상 & 라이브 공용) -->
-        <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnSetBB" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 font-semibold transition disabled:opacity-40" disabled>BB 센터 찍기</button>
-            <button id="btnSetCrankScale" class="px-2.5 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-300 font-semibold transition disabled:opacity-40" disabled>크랭크 보정</button>
-            <button id="btnClearBB" class="hidden px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">BB 초기화</button>
-            <button id="btnToggleManualEdit" class="px-2.5 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 font-semibold transition disabled:opacity-40" disabled>관절 수동 보정</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnToggleKneeTrail" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-medium transition">궤적 ON</button>
-            <button id="btnToggleLabels" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">라벨 ON</button>
-            <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg overflow-hidden">
-              <button id="btnZoomOut" class="px-2 py-1.5 hover:bg-slate-700 text-slate-200 font-bold transition" title="축소">-</button>
-              <span id="zoomLevelLabel" class="px-1.5 text-[11px] font-mono text-emerald-300">1.0x</span>
-              <button id="btnZoomIn" class="px-2 py-1.5 hover:bg-slate-700 text-slate-200 font-bold transition" title="확대">+</button>
-              <button id="btnZoomReset" class="px-2 py-1.5 hover:bg-slate-700 text-slate-400 text-[10px] border-l border-slate-700 transition" title="원래 크기">리셋</button>
-            </div>
-            <button id="btnSavePng" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 font-semibold transition disabled:opacity-40" disabled>PNG 저장</button>
-          </div>
+        <!-- 수치 반영 구간 -->
+        <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-emerald-400">반영 구간:</span>
+          <input id="inputRangeStart" type="number" step="0.1" min="0" placeholder="시작(초)" class="w-20 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 text-xs" />
+          <button id="btnSetRangeStartNow" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">시작=현재</button>
+          <span class="text-slate-500">~</span>
+          <input id="inputRangeEnd" type="number" step="0.1" min="0" placeholder="종료(초)" class="w-20 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 text-xs" />
+          <button id="btnSetRangeEndNow" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">종료=현재</button>
+          <button id="btnApplyRange" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-medium">적용</button>
+          <button id="btnClearRange" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-[11px]">해제</button>
+          <label class="flex items-center gap-1 ml-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer">
+            <input id="toggleLoopRange" type="checkbox" class="w-3.5 h-3.5 accent-emerald-500" /><span>구간 반복</span>
+          </label>
         </div>
       </div>
 
-      <!-- 실시간 각도 파형 그래프 (페달링 사이클 차트) -->
+      <!-- 실시간 각도 파형 그래프 -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="font-bold text-white">페달링 관절 각도 변화 그래프</span>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-white">실시간 변화 그래프 (측면: 무릎·골반·발목)</span>
           <div class="flex items-center gap-3 text-[11px]">
             <span class="flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>무릎</span>
             <span class="flex items-center gap-1 text-violet-300"><span class="w-2 h-2 rounded-full bg-violet-400"></span>골반</span>
             <span class="flex items-center gap-1 text-orange-300"><span class="w-2 h-2 rounded-full bg-orange-400"></span>발목</span>
           </div>
         </div>
-        <canvas id="angleChartCanvas" class="w-full h-28 bg-slate-950/60 rounded-xl border border-slate-800"></canvas>
+        <canvas id="angleChartCanvas" class="w-full h-24 bg-slate-950/60 rounded-xl border border-slate-800"></canvas>
       </div>
     </section>
 
-    <!-- 우측: 실시간 분석표 + KOPS + 피팅 참고 기준 (4컬럼) -->
-    <aside class="lg:col-span-4 w-full min-w-0 flex flex-col gap-3">
-      <!-- 1. 관절 각도 실시간 분석표 -->
+    <!-- 우측: 분석표 + KOPS + 피팅 참고 기준 (4컬럼) -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+      <!-- 1. 실시간 분석표 -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-white">관절 각도 실시간 분석표</h2>
-            <p class="text-[11px] text-slate-400">피크 최소/최대 · 사이클 평균 최소/최대</p>
+            <h2 id="tableTitle" class="text-sm font-bold text-white">관절 각도 실시간 분석표</h2>
+            <p class="text-[11px] text-slate-400">현재 · 최소 · 평균 · 최대 · 변화 범위</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnSaveSnapshot" class="px-2 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-300 text-[11px] font-semibold transition" title="현재 측정 결과를 스냅샷으로 저장">스냅샷 저장</button>
-            <button id="btnResetStats" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] transition">초기화</button>
-            <button id="btnExportCsv" class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition">CSV</button>
+            <button id="btnSaveSnapshot" class="px-2 py-1 rounded-lg bg-violet-600/20 border border-violet-500/40 text-violet-300 text-[11px] font-semibold">스냅샷</button>
+            <button id="btnResetStats" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">초기화</button>
+            <button id="btnExportCsv" class="px-2 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold">CSV</button>
           </div>
         </div>
 
@@ -296,275 +195,139 @@
           <table class="w-full text-[11px] font-mono border-collapse">
             <thead>
               <tr class="border-b border-slate-800 text-slate-400 font-sans">
-                <th class="py-1.5 pr-1.5 text-left">부위</th>
+                <th class="py-1.5 pr-1 text-left">항목</th>
                 <th class="py-1.5 px-1 text-right">현재</th>
-                <th class="py-1.5 px-1 text-right text-sky-400/90" title="구간 내 단일 최소 피크">피크<br />최소</th>
-                <th class="py-1.5 px-1 text-right text-sky-300" title="사이클별 최소 피크 평균">평균<br />최소</th>
-                <th class="py-1.5 px-1 text-right text-emerald-400/90" title="구간 내 단일 최대 피크">피크<br />최대</th>
-                <th class="py-1.5 px-1 text-right text-emerald-300" title="사이클별 최대 피크 평균">평균<br />최대</th>
+                <th class="py-1.5 px-1 text-right text-sky-400">최소</th>
+                <th class="py-1.5 px-1 text-right text-sky-300">평균최소</th>
+                <th class="py-1.5 px-1 text-right text-emerald-400">최대</th>
+                <th class="py-1.5 px-1 text-right text-emerald-300">평균최대</th>
                 <th class="py-1.5 pl-1 text-right">범위</th>
               </tr>
             </thead>
-            <tbody id="angleTableBody" class="divide-y divide-slate-800/70">
-              <!-- JS로 렌더링 -->
-            </tbody>
+            <tbody id="angleTableBody" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- 2. 무릎 vs 페달 중심 거리 (KOPS) -->
+      <!-- 2. KOPS & 실측 보정 -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-white">무릎 최전방 vs 페달 중심 거리</h2>
-            <p id="scaleSourceLabel" class="text-[11px] text-slate-400">KOPS 수평 오프셋 (+ 앞 / - 뒤) · 정강이 추정</p>
+            <h2 class="text-sm font-bold text-white">KOPS (무릎 vs 페달 중심)</h2>
+            <p id="scaleSourceLabel" class="text-[11px] text-slate-400">정강이 길이 추정 기준</p>
           </div>
           <div class="flex items-center gap-2">
-            <label class="flex items-center gap-1 text-[10px] text-slate-300" title="크랭크 길이(mm)">
+            <label class="flex items-center gap-1 text-[10px] text-slate-300">
               크랭크(mm)
-              <input id="inputCrankLength" type="number" min="145" max="185" step="2.5" value="170" class="w-14 px-1 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-right font-mono text-white" />
+              <input id="inputCrankLength" type="number" min="145" max="185" step="2.5" value="165" class="w-12 px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-right font-mono text-white" />
             </label>
-            <label id="shinLengthWrap" class="flex items-center gap-1 text-[10px] text-slate-300 transition-opacity" title="크랭크 보정 전 정강이 길이 추정치(cm)">
+            <label id="shinLengthWrap" class="flex items-center gap-1 text-[10px] text-slate-300">
               정강이(cm)
-              <input id="inputShinLength" type="number" min="25" max="60" step="0.5" value="40" class="w-12 px-1 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-right font-mono text-white" />
+              <input id="inputShinLength" type="number" min="25" max="60" step="0.5" value="40" class="w-11 px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-right font-mono text-white" />
             </label>
           </div>
         </div>
-
-        <!-- 현재 & 최대 전방 거리 요약 -->
         <div class="grid grid-cols-2 gap-2">
           <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-2.5">
-            <div class="text-[10px] text-slate-400">현재 수평 거리 (무릎 vs 페달)</div>
+            <div class="text-[10px] text-slate-400">현재 수평 거리</div>
             <div id="bbCurrentOffset" class="text-base font-bold font-mono text-white mt-0.5">-</div>
-            <div id="bbCurrentDir" class="text-[10px] text-slate-400 mt-0.5">BB 센터를 먼저 찍으세요</div>
+            <div id="bbCurrentDir" class="text-[10px] text-slate-400">BB를 먼저 찍으세요</div>
           </div>
           <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-2.5">
-            <div class="text-[10px] text-slate-400">무릎 최전방 (최대 · 페달 기준)</div>
-            <div id="bbMaxOffset" class="text-base font-bold font-mono text-emerald-300 mt-0.5">-</div>
-            <div id="bbMaxDir" class="text-[10px] text-slate-400 mt-0.5">대기 중</div>
-          </div>
-        </div>
-
-        <!-- 크랭크 9시 (무릎 가상 중심 vs 페달 중심 거리) 항목 -->
-        <div class="bg-violet-950/40 border border-violet-500/30 rounded-xl p-3 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-semibold text-violet-300">크랭크 9시 (무릎 vs 페달 중심)</div>
-            <div id="pedalCrank9Dir" class="text-[10px] text-slate-400 mt-0.5">페달 축 기준 전방 수평 대기 중</div>
-          </div>
-          <div class="text-right">
-            <div id="pedalCrank9Offset" class="text-base font-bold font-mono text-violet-300">-</div>
+            <div class="text-[10px] text-slate-400">크랭크 9시 평균</div>
+            <div id="pedalCrank9Offset" class="text-base font-bold font-mono text-violet-300 mt-0.5">-</div>
             <div id="pedalCrank9Count" class="text-[10px] text-slate-400">감지 0회</div>
           </div>
         </div>
       </div>
 
-      <!-- 3. 자전거 피팅 참고 기준 (컴포트 / 스포츠 / 레이스) -->
+      <!-- 3. 자전거 피팅 참고 기준 (5개 탭) -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
         <div>
           <h2 class="text-sm font-bold text-white">자전거 피팅 참고 기준</h2>
-          <p class="text-[11px] text-slate-400">성향별 권장 관절 각도 범위</p>
+          <p class="text-[11px] text-slate-400">전통 및 모던 에어로 피팅 기준</p>
         </div>
 
-        <!-- 3개 탭 -->
-        <div class="grid grid-cols-3 gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-semibold">
+        <div class="grid grid-cols-5 gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700 text-[10px] font-semibold">
           <button data-preset="comfort" class="fit-tab py-1.5 rounded-lg bg-emerald-600 text-white transition">컴포트</button>
           <button data-preset="sport" class="fit-tab py-1.5 rounded-lg text-slate-300 hover:text-white transition">스포츠</button>
           <button data-preset="race" class="fit-tab py-1.5 rounded-lg text-slate-300 hover:text-white transition">레이스</button>
+          <button data-preset="modernSport" class="fit-tab py-1.5 rounded-lg text-slate-300 hover:text-white transition">모던<br/>스포츠</button>
+          <button data-preset="modernAero" class="fit-tab py-1.5 rounded-lg text-slate-300 hover:text-white transition">모던<br/>에어로</button>
         </div>
 
-        <p id="fitPresetDesc" class="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
-          로드 엔듀어런스 · 편안함과 효율을 겸비한 장거리 동호인 기준
-        </p>
+        <p id="fitPresetDesc" class="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5"></p>
+        <div id="fitPresetList" class="grid grid-cols-2 gap-2 text-xs"></div>
 
-        <div id="fitPresetList" class="grid grid-cols-2 gap-2 text-xs">
-          <!-- JS로 렌더링 -->
-        </div>
-
-        <!-- 피팅 조정 추천 버튼 -->
-        <button id="btnOpenFitAdvice" class="mt-1 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-1.5">
-          <span>🔧</span>
-          <span>선택 기준으로 피팅 조정 추천 보기</span>
+        <button id="btnOpenFitAdvice" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-lg">
+          🔧 선택 기준으로 피팅 조정 추천 보기
         </button>
-
-        <!-- 페달링 효율 보기 버튼 -->
-        <button id="btnOpenPedalEfficiency" class="w-full py-2.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
-          <span>⚡</span>
-          <span>페달링 효율 보기</span>
+        <button id="btnOpenPedalEfficiency" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition shadow-lg">
+          ⚡ 페달링 효율 분석 보기
         </button>
-
-        <!-- 스냅샷 비교 버튼 -->
-        <button id="btnOpenCompare" class="w-full py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-          <span>📊</span>
-          <span>피팅 전/후 (스냅샷) 비교</span>
+        <button id="btnOpenCompare" class="w-full py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-semibold transition">
+          📊 피팅 전/후 (스냅샷) 비교
         </button>
       </div>
-
     </aside>
   </main>
 
-  <!-- 스냅샷 비교 모달 -->
-  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-white">피팅 전/후 (Before & After) 스냅샷 비교</h3>
-          <p class="text-xs text-slate-400 mt-0.5">저장해 둔 이전 측정 결과와 현재 결과를 나란히 비교합니다.</p>
-        </div>
-        <button id="btnCloseCompare" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
-      </div>
-      <div id="compareBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs">
-        <!-- JS로 렌더링 -->
-      </div>
-      <div class="px-5 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <button id="btnClearSnapshot" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition">저장된 스냅샷 삭제</button>
-        <button id="btnCloseCompareBottom" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 피팅 조정 추천 리포트 모달 -->
+  <!-- 모달: 피팅 조정 추천 -->
   <div id="fitAdviceModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <span>피팅 조정 추천 리포트</span>
-            <span id="advicePresetBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">컴포트</span>
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">현재 측정 수치와 권장 가이드의 차이를 바탕으로 계산된 추정 조정 가이드입니다.</p>
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-bold text-white">피팅 조정 추천 리포트</h3>
+          <span id="advicePresetBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"></span>
         </div>
-        <button id="btnCloseFitAdvice" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
+        <button id="btnCloseFitAdvice" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
       </div>
-      <div id="fitAdviceBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs">
-        <!-- JS로 추천 항목 렌더링 -->
-      </div>
-      <div class="px-5 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>※ 안장/스템 변경폭(mm)은 일반적인 인체 비례 기반 추정치이므로 3~5mm 단위로 조금씩 조정해 보세요.</span>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btnOpenFitVisual" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center gap-1">
-            <span>🚲</span>
-            <span>이미지로 확인하기</span>
-          </button>
-          <button id="btnCloseFitAdviceBottom" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition">닫기</button>
-        </div>
+      <div id="fitAdviceBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs"></div>
+      <div class="px-5 py-3 border-t border-slate-800 flex justify-end">
+        <button id="btnCloseFitAdviceBottom" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs">닫기</button>
       </div>
     </div>
   </div>
 
-  <!-- 페달링 효율 진단 모달 -->
-  <div id="pedalEfficiencyModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <span>⚡ 페달링 효율 진단 리포트</span>
-            <span id="pedalScoreBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">분석 대기</span>
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">측정된 관절 각도 변화 폭(범위)과 안정성을 바탕으로 비효율적 습관을 진단합니다.</p>
+  <!-- 모달: 페달링 효율 -->
+  <div id="pedalModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-bold text-white">페달링 효율 분석</h3>
+          <span id="pedalScoreBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30"></span>
         </div>
-        <button id="btnClosePedalEfficiency" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
+        <button id="btnClosePedal" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
       </div>
-      <div id="pedalEfficiencyBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs">
-        <!-- JS로 렌더링 -->
-      </div>
-      <div class="px-5 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>※ 정확한 진단을 위해 관절 마커 부착 및 0.1x~0.5x 저속 분석을 권장합니다.</span>
-        <button id="btnClosePedalEfficiencyBottom" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition shrink-0">닫기</button>
+      <div id="pedalBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs"></div>
+      <div class="px-5 py-3 border-t border-slate-800 flex justify-end">
+        <button id="btnClosePedalBottom" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs">닫기</button>
       </div>
     </div>
   </div>
 
-  <!-- 로드바이크 조정 가이드 SVG 애니메이션 모달 -->
-  <div id="fitVisualModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <span>🚲 조정 부위 이미지 가이드</span>
-            <span id="visualPresetBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">컴포트</span>
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">현재 측정 결과에서 수정이 필요한 부위가 강조되며 추천 방향으로 움직입니다.</p>
-        </div>
-        <button id="btnCloseFitVisual" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
+  <!-- 모달: 스냅샷 비교 -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">피팅 전/후 (스냅샷) 비교</h3>
+        <button id="btnCloseCompare" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
       </div>
-      <div class="p-4 sm:p-5 overflow-y-auto flex flex-col gap-4">
-        <div class="relative bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center justify-center">
-          <svg id="bikeFitSvg" viewBox="0 0 600 320" class="w-full h-auto max-h-[300px]">
-            <!-- 타막 54 사이즈 실측 지오메트리 환산 (1mm ≈ 0.22px) -->
-            <!-- 바닥 기준선 (허브 y=208 + 700c 외경 반지름 72.5 ≈ 281) -->
-            <line x1="60" y1="281" x2="540" y2="281" stroke="#334155" stroke-width="2" stroke-dasharray="6 4" />
-            <!-- 뒷바퀴 (허브: 192, 208 / 700c 외경 비율 보정 r=69, stroke=7) -->
-            <circle cx="192" cy="208" r="69" fill="none" stroke="#475569" stroke-width="7" />
-            <circle cx="192" cy="208" r="63" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.5" />
-            <circle cx="192" cy="208" r="5" fill="#94a3b8" />
-            <!-- 앞바퀴 (휠베이스 978mm ≈ 215px → 허브: 407, 208) -->
-            <circle cx="407" cy="208" r="69" fill="none" stroke="#475569" stroke-width="7" />
-            <circle cx="407" cy="208" r="63" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.5" />
-            <circle cx="407" cy="208" r="5" fill="#94a3b8" />
-            <!-- 프레임 (BB: 281, 224 / BB 드롭 72mm=16px / 체인스테이 410mm=90px / 스택 544mm=120px / 리치 387mm=85px) -->
-            <g stroke="#cbd5e1" stroke-linecap="round" stroke-linejoin="round" fill="none">
-              <line x1="192" y1="208" x2="281" y2="224" stroke-width="5.5" /> <!-- 체인스테이 (410mm) -->
-              <line x1="192" y1="208" x2="263" y2="162" stroke-width="4.5" /> <!-- 드롭드 시트스테이 -->
-              <line x1="281" y1="224" x2="251" y2="123" stroke-width="6.5" /> <!-- 시트튜브 (475mm, 73.5°) -->
-              <line x1="281" y1="224" x2="375" y2="134" stroke-width="8" /> <!-- 다운튜브 -->
-              <line x1="251" y1="123" x2="366" y2="104" stroke-width="6" /> <!-- 탑튜브 -->
-              <line x1="366" y1="104" x2="375" y2="134" stroke-width="8" /> <!-- 헤드튜브 (143mm, 73°) -->
-              <line x1="375" y1="134" x2="407" y2="208" stroke-width="7.5" /> <!-- 직선 에어로 포크 -->
-            </g>
-            <!-- BB/크랭크 (170mm ≈ 37px) -->
-            <circle cx="281" cy="224" r="15" fill="#1e293b" stroke="#64748b" stroke-width="3" />
-            <line x1="281" y1="224" x2="318" y2="224" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
-            <circle cx="318" cy="224" r="4" fill="#cbd5e1" />
-
-            <!-- 기존 안장 위치 (반투명 잔상) -->
-            <g opacity="0.38" stroke="#cbd5e1" stroke-dasharray="4 3" fill="none">
-              <line x1="251" y1="123" x2="233" y2="62" stroke-width="5" stroke-linecap="round" />
-              <path d="M222,58 Q238,60 255,58" stroke-width="6.5" stroke-linecap="round" />
-            </g>
-
-            <!-- 이동하는 안장 그룹 (높이 & 앞뒤 애니메이션) -->
-            <g id="svgSaddleGroup">
-              <line id="svgSeatpost" x1="251" y1="123" x2="233" y2="62" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round" />
-              <path id="svgSaddle" d="M222,58 Q238,60 255,58" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" />
-            </g>
-
-            <!-- 기존 스템/핸들 위치 (반투명 잔상, 스템 100mm ≈ 22px, 리치 75mm ≈ 16.5px) -->
-            <g opacity="0.38" stroke="#cbd5e1" stroke-dasharray="4 3" fill="none">
-              <line x1="366" y1="104" x2="362" y2="91" stroke-width="4.5" stroke-linecap="round" />
-              <line x1="362" y1="91" x2="384" y2="88" stroke-width="5" stroke-linecap="round" />
-              <path d="M384,88 L400,88 C412,88 412,118 386,120" stroke-width="4.5" stroke-linecap="round" />
-            </g>
-
-            <!-- 이동하는 스템/스페이서/드롭바 그룹 -->
-            <g id="svgCockpitGroup">
-              <line id="svgSpacer" x1="366" y1="104" x2="362" y2="91" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
-              <line id="svgStem" x1="362" y1="91" x2="384" y2="88" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round" />
-              <path id="svgHandlebar" d="M384,88 L400,88 C412,88 412,118 386,120" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
-            </g>
-
-            <!-- 동적 수치 배지들 (JS로 표시) -->
-            <g id="svgCallouts"></g>
-          </svg>
-        </div>
-
-        <!-- 항목별 수치 요약 -->
-        <div id="fitVisualSummary" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <button id="btnReplayFitVisual" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-semibold transition">↻ 애니메이션 다시 보기</button>
-        <button id="btnCloseFitVisualBottom" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium transition">닫기</button>
+      <div id="compareBody" class="p-5 overflow-y-auto flex flex-col gap-3 text-xs"></div>
+      <div class="px-5 py-3 border-t border-slate-800 flex items-center justify-between">
+        <button id="btnClearSnapshot" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">스냅샷 삭제</button>
+        <button id="btnCloseCompareBottom" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs">닫기</button>
       </div>
     </div>
   </div>
 
-  <!-- 토스트 메시지 -->
+  <!-- 토스트 -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-medium shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
-  <!-- MediaPipe Pose Landmarker 모듈 -->
   <script type="module">
     import { PoseLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 
-    // DOM 요소 참조
+    // DOM 참조
     const videoEl = document.getElementById('videoEl');
     const overlayCanvas = document.getElementById('overlayCanvas');
     const ctx = overlayCanvas.getContext('2d');
@@ -576,21 +339,13 @@
 
     const btnDirLeft = document.getElementById('btnDirLeft');
     const btnDirRight = document.getElementById('btnDirRight');
+    const btnDirFront = document.getElementById('btnDirFront');
+    const btnDirRear = document.getElementById('btnDirRear');
     const btnModeVideo = document.getElementById('btnModeVideo');
     const btnModeCamera = document.getElementById('btnModeCamera');
     const btnStartCameraQuick = document.getElementById('btnStartCameraQuick');
-    const btnToggleCameraMirror = document.getElementById('btnToggleCameraMirror');
-    const btnStopCamera = document.getElementById('btnStopCamera');
-    const liveRecordControls = document.getElementById('liveRecordControls');
-    const liveRecordStatus = document.getElementById('liveRecordStatus');
-    const btnLiveStart = document.getElementById('btnLiveStart');
-    const btnLiveStop = document.getElementById('btnLiveStop');
-    const btnLiveRestart = document.getElementById('btnLiveRestart');
-    const rangeControlBar = document.getElementById('rangeControlBar');
     const sideLockBadge = document.getElementById('sideLockBadge');
     const rangeOutBadge = document.getElementById('rangeOutBadge');
-    const lockBadge = document.getElementById('lockBadge');
-    const lockBadgeText = document.getElementById('lockBadgeText');
     const bbModeBadge = document.getElementById('bbModeBadge');
 
     const btnPlayPause = document.getElementById('btnPlayPause');
@@ -610,140 +365,91 @@
     const btnSetRangeStartNow = document.getElementById('btnSetRangeStartNow');
     const btnSetRangeEndNow = document.getElementById('btnSetRangeEndNow');
     const btnClearRange = document.getElementById('btnClearRange');
-
-    const sliderVisThreshold = document.getElementById('sliderVisThreshold');
-    const valVisThreshold = document.getElementById('valVisThreshold');
-    const sliderSmoothStrength = document.getElementById('sliderSmoothStrength');
-    const valSmoothStrength = document.getElementById('valSmoothStrength');
-    const toggleSwapGuard = document.getElementById('toggleSwapGuard');
-    const filterStatsLabel = document.getElementById('filterStatsLabel');
+    const toggleLoopRange = document.getElementById('toggleLoopRange');
 
     const btnSetBB = document.getElementById('btnSetBB');
     const btnSetCrankScale = document.getElementById('btnSetCrankScale');
     const btnClearBB = document.getElementById('btnClearBB');
-    const btnToggleManualEdit = document.getElementById('btnToggleManualEdit');
-    const btnSavePng = document.getElementById('btnSavePng');
     const btnToggleKneeTrail = document.getElementById('btnToggleKneeTrail');
     const btnToggleLabels = document.getElementById('btnToggleLabels');
-    const btnZoomOut = document.getElementById('btnZoomOut');
-    const btnZoomIn = document.getElementById('btnZoomIn');
-    const btnZoomReset = document.getElementById('btnZoomReset');
-    const zoomLevelLabel = document.getElementById('zoomLevelLabel');
-    const toggleLoopRange = document.getElementById('toggleLoopRange');
-    const shinLengthWrap = document.getElementById('shinLengthWrap');
-    const scaleSourceLabel = document.getElementById('scaleSourceLabel');
+    const btnSavePng = document.getElementById('btnSavePng');
     const inputCrankLength = document.getElementById('inputCrankLength');
     const inputShinLength = document.getElementById('inputShinLength');
+    const scaleSourceLabel = document.getElementById('scaleSourceLabel');
     const bbCurrentOffset = document.getElementById('bbCurrentOffset');
     const bbCurrentDir = document.getElementById('bbCurrentDir');
-    const bbMaxOffset = document.getElementById('bbMaxOffset');
-    const bbMaxDir = document.getElementById('bbMaxDir');
     const pedalCrank9Offset = document.getElementById('pedalCrank9Offset');
-    const pedalCrank9Dir = document.getElementById('pedalCrank9Dir');
     const pedalCrank9Count = document.getElementById('pedalCrank9Count');
-    const btnSaveSnapshot = document.getElementById('btnSaveSnapshot');
-    const btnResetStats = document.getElementById('btnResetStats');
-    const btnExportCsv = document.getElementById('btnExportCsv');
+
+    const tableTitle = document.getElementById('tableTitle');
     const angleTableBody = document.getElementById('angleTableBody');
     const angleChartCanvas = document.getElementById('angleChartCanvas');
-    const chartCtx = angleChartCanvas ? angleChartCanvas.getContext('2d') : null;
-
-    const btnOpenCompare = document.getElementById('btnOpenCompare');
-    const compareModal = document.getElementById('compareModal');
-    const compareBody = document.getElementById('compareBody');
-    const btnCloseCompare = document.getElementById('btnCloseCompare');
-    const btnCloseCompareBottom = document.getElementById('btnCloseCompareBottom');
-    const btnClearSnapshot = document.getElementById('btnClearSnapshot');
+    const chartCtx = angleChartCanvas.getContext('2d');
 
     const fitTabs = document.querySelectorAll('.fit-tab');
     const fitPresetDesc = document.getElementById('fitPresetDesc');
     const fitPresetList = document.getElementById('fitPresetList');
+
     const btnOpenFitAdvice = document.getElementById('btnOpenFitAdvice');
     const fitAdviceModal = document.getElementById('fitAdviceModal');
     const fitAdviceBody = document.getElementById('fitAdviceBody');
     const advicePresetBadge = document.getElementById('advicePresetBadge');
     const btnCloseFitAdvice = document.getElementById('btnCloseFitAdvice');
     const btnCloseFitAdviceBottom = document.getElementById('btnCloseFitAdviceBottom');
+
     const btnOpenPedalEfficiency = document.getElementById('btnOpenPedalEfficiency');
-    const pedalEfficiencyModal = document.getElementById('pedalEfficiencyModal');
-    const pedalEfficiencyBody = document.getElementById('pedalEfficiencyBody');
+    const pedalModal = document.getElementById('pedalModal');
+    const pedalBody = document.getElementById('pedalBody');
     const pedalScoreBadge = document.getElementById('pedalScoreBadge');
-    const btnClosePedalEfficiency = document.getElementById('btnClosePedalEfficiency');
-    const btnClosePedalEfficiencyBottom = document.getElementById('btnClosePedalEfficiencyBottom');
-    const btnOpenFitVisual = document.getElementById('btnOpenFitVisual');
-    const fitVisualModal = document.getElementById('fitVisualModal');
-    const visualPresetBadge = document.getElementById('visualPresetBadge');
-    const btnCloseFitVisual = document.getElementById('btnCloseFitVisual');
-    const btnCloseFitVisualBottom = document.getElementById('btnCloseFitVisualBottom');
-    const btnReplayFitVisual = document.getElementById('btnReplayFitVisual');
-    const fitVisualSummary = document.getElementById('fitVisualSummary');
+    const btnClosePedal = document.getElementById('btnClosePedal');
+    const btnClosePedalBottom = document.getElementById('btnClosePedalBottom');
+
+    const btnSaveSnapshot = document.getElementById('btnSaveSnapshot');
+    const btnResetStats = document.getElementById('btnResetStats');
+    const btnExportCsv = document.getElementById('btnExportCsv');
+    const btnOpenCompare = document.getElementById('btnOpenCompare');
+    const compareModal = document.getElementById('compareModal');
+    const compareBody = document.getElementById('compareBody');
+    const btnCloseCompare = document.getElementById('btnCloseCompare');
+    const btnCloseCompareBottom = document.getElementById('btnCloseCompareBottom');
+    const btnClearSnapshot = document.getElementById('btnClearSnapshot');
     const toastEl = document.getElementById('toast');
 
     // 상태 변수
     let poseLandmarker = null;
-    let currentPresetKey = 'comfort';
-    let facingSide = 'left';
+    let currentPresetKey = 'modernSport';
+    let facingSide = 'left'; // 'left' | 'right' | 'front' | 'rear'
     let inputMode = 'video';
     let cameraStream = null;
-    let isCameraMirrored = false;
-    let isLiveRecording = false;
-    let liveRecordStartMs = 0;
-    const LIVE_MIN_DURATION_SEC = 15;
     let isDetecting = false;
     let lastVideoTime = -1;
     let animationFrameId = null;
     let toastTimer = null;
 
-    // BB 센터 (정규화 0~1 비디오 내부 좌표)
     let isSettingBB = false;
     let isSettingCrankScale = false;
     let bbPointNorm = null;
-    let crankPedalPointNorm = null;
     let calibratedPxToCm = null;
     let calibratedCrankRadiusNorm = null;
-    let maxForwardKneeOffsetCm = -Infinity;
-    let maxForwardKneeDirText = '대기 중';
-
-    // 수동 관절 미세 보정 (드래그 핀)
-    let isManualEditMode = false;
-    let draggingJointKey = null;
-    let manualJointPoints = null;
-
-    // 시각화 토글 상태 (무릎 궤적 잔상 / 각도 라벨)
-    let showKneeTrail = true;
-    let showAngleLabels = true;
-    let kneeTrailPoints = [];
-    const KNEE_TRAIL_MAX = 45;
-
-    // 영상 확대/축소(Zoom) & 이동(Pan) 상태
-    let zoomScale = 1;
-    let panX = 0;
-    let panY = 0;
-    let isPanning = false;
-    let panStartX = 0;
-    let panStartY = 0;
-
-    // 실시간 각도 파형 그래프 히스토리
-    const CHART_MAX_POINTS = 120;
-    let angleHistory = { knee: [], hip: [], ankle: [] };
-
-    // 크랭크 9시 (전방 수평) 샘플
-    let crank9SamplesCm = [];
     let pedalCrank9SamplesCm = [];
     let lastCrank9CaptureTime = -10;
 
-    // 수치 반영 구간 (초)
+    let showKneeTrail = true;
+    let showAngleLabels = true;
+    let kneeTrailPoints = [];
+    let frontLeftTrail = [];
+    let frontRightTrail = [];
+    let rearHipTrail = [];
+    const KNEE_TRAIL_MAX = 45;
+
     let rangeStartSec = null;
     let rangeEndSec = null;
-
-    // 필터링 상태
-    const MAX_ANGLE_JUMP_PER_FRAME = 25;
     let prevValidPoints = {};
-    let prevRawAngles = {};
     let smoothedAngles = {};
-    let correctedFrameCount = 0;
+    let angleHistory = { knee: [], hip: [], ankle: [] };
+    const CHART_MAX_POINTS = 120;
 
-    // 6개 분석 부위 정의
+    // 항목 메타데이터
     const JOINT_META = [
       { key: 'neck', label: '목', color: '#f472b6' },
       { key: 'torso', label: '상체', color: '#38bdf8' },
@@ -752,2066 +458,601 @@
       { key: 'knee', label: '무릎', color: '#34d399' },
       { key: 'ankle', label: '발목', color: '#fb923c' },
     ];
+    const FRONT_META = [
+      { key: 'leftKneeTrack', label: '왼무릎 좌우(cm)', unit: 'cm', color: '#34d399' },
+      { key: 'rightKneeTrack', label: '오른무릎 좌우(cm)', unit: 'cm', color: '#38bdf8' },
+      { key: 'hipTilt', label: '골반 기울기', unit: '°', color: '#a78bfa' },
+      { key: 'shoulderTilt', label: '어깨 기울기', unit: '°', color: '#fbbf24' },
+    ];
+    const REAR_META = [
+      { key: 'rearHipTilt', label: '골반 기울기(시소)', unit: '°', color: '#a78bfa' },
+      { key: 'rearHipSway', label: '골반 좌우(cm)', unit: 'cm', color: '#f472b6' },
+      { key: 'rearSpineTilt', label: '척추 기울기', unit: '°', color: '#34d399' },
+      { key: 'rearShoulderTilt', label: '어깨 기울기', unit: '°', color: '#fbbf24' },
+    ];
 
-    // 피팅 권장 기준 프리셋 (컴포트 / 스포츠 / 레이스)
+    // 피팅 프리셋 (컴포트 / 스포츠 / 레이스 / 모던 스포츠 / 모던 에어로)
     const FIT_PRESETS = {
       comfort: {
-        label: '컴포트 (엔듀어런스)',
-        desc: '로드 엔듀어런스 · 편안함과 효율을 겸비한 장거리 동호인 기준',
-        ranges: {
-          torso: [45, 55],
-          kneeMax: [142, 148],
-          elbow: [150, 165],
-          hipMin: [48, 55],
-          ankleMax: [80, 100],
-          neck: [130, 155],
-        },
+        label: '컴포트',
+        desc: '엔듀어런스 지오메트리 · 장거리 허리/목 부담 최소화',
+        ranges: { torso: [45, 55], kneeMax: [142, 148], elbow: [150, 165], hipMin: [48, 55], ankleMax: [80, 100], neck: [130, 155], kops: [-1.5, 1.5] },
         items: [
-          { name: '상체 각도', val: '45° ~ 55°' },
-          { name: '무릎 (최대 이완)', val: '142° ~ 148°' },
-          { name: '팔꿈치 여유각', val: '150° ~ 165°' },
-          { name: '골반 (최소 굴곡)', val: '48° ~ 55°' },
-          { name: '발목 (최대 이완)', val: '80° ~ 100°' },
-          { name: '목 각도', val: '130° ~ 155°' },
+          { name: '상체 각도', val: '45° ~ 55°' }, { name: '무릎(최대)', val: '142° ~ 148°' },
+          { name: '팔꿈치', val: '150° ~ 165°' }, { name: '고관절(최소)', val: '48° ~ 55°' },
+          { name: '발목', val: '80° ~ 100°' }, { name: 'KOPS(9시)', val: '-1.5 ~ +1.5 cm' },
         ]
       },
       sport: {
-        label: '스포츠 (숙련된 동호인)',
-        desc: '숙련된 동호인 수준 · 힘 전달 효율과 편안함의 균형',
-        ranges: {
-          torso: [38, 45],
-          kneeMax: [142, 150],
-          elbow: [150, 160],
-          hipMin: [45, 50],
-          ankleMax: [85, 105],
-          neck: [125, 150],
-        },
+        label: '스포츠',
+        desc: '전통적 스포츠 로드 기준 · 효율과 편안함의 균형',
+        ranges: { torso: [38, 45], kneeMax: [142, 150], elbow: [150, 160], hipMin: [45, 50], ankleMax: [85, 105], neck: [125, 150], kops: [-1.5, 1.5] },
         items: [
-          { name: '상체 각도', val: '38° ~ 45°' },
-          { name: '무릎 (최대 이완)', val: '142° ~ 150°' },
-          { name: '팔꿈치 여유각', val: '150° ~ 160°' },
-          { name: '골반 (최소 굴곡)', val: '45° ~ 50°' },
-          { name: '발목 (최대 이완)', val: '85° ~ 105°' },
-          { name: '목 각도', val: '125° ~ 150°' },
+          { name: '상체 각도', val: '38° ~ 45°' }, { name: '무릎(최대)', val: '142° ~ 150°' },
+          { name: '팔꿈치', val: '150° ~ 160°' }, { name: '고관절(최소)', val: '45° ~ 50°' },
+          { name: '발목', val: '85° ~ 105°' }, { name: 'KOPS(9시)', val: '-1.5 ~ +1.5 cm' },
         ]
       },
       race: {
-        label: '레이스 (프로 선수)',
-        desc: '프로 선수 수준 · 공기저항 최소화 에어로 포지션',
-        ranges: {
-          torso: [28, 38],
-          kneeMax: [145, 152],
-          elbow: [140, 155],
-          hipMin: [40, 46],
-          ankleMax: [85, 110],
-          neck: [120, 145],
-        },
+        label: '레이스',
+        desc: '전통적 프로/엘리트 레이스 · 낮은 상체와 에어로 포지션',
+        ranges: { torso: [28, 38], kneeMax: [145, 152], elbow: [140, 155], hipMin: [40, 46], ankleMax: [85, 110], neck: [120, 145], kops: [-1.5, 1.5] },
         items: [
-          { name: '상체 각도', val: '28° ~ 38°' },
-          { name: '무릎 (최대 이완)', val: '145° ~ 152°' },
-          { name: '팔꿈치 여유각', val: '140° ~ 155°' },
-          { name: '골반 (최소 굴곡)', val: '40° ~ 46°' },
-          { name: '발목 (최대 이완)', val: '85° ~ 110°' },
-          { name: '목 각도', val: '120° ~ 145°' },
+          { name: '상체 각도', val: '28° ~ 38°' }, { name: '무릎(최대)', val: '145° ~ 152°' },
+          { name: '팔꿈치', val: '140° ~ 155°' }, { name: '고관절(최소)', val: '40° ~ 46°' },
+          { name: '발목', val: '85° ~ 110°' }, { name: 'KOPS(9시)', val: '-1.5 ~ +1.5 cm' },
+        ]
+      },
+      modernSport: {
+        label: '모던 스포츠',
+        desc: '상체 여유 유지 + 안장 전진·낮은 안장·미드풋 클릿 권장',
+        ranges: { torso: [38, 46], kneeMax: [140, 146], elbow: [145, 160], hipMin: [45, 52], ankleMax: [82, 100], neck: [125, 150], kops: [0.0, 2.5] },
+        items: [
+          { name: '상체 각도', val: '38° ~ 46°' }, { name: '무릎(최대)', val: '140° ~ 146°' },
+          { name: '팔꿈치', val: '145° ~ 160°' }, { name: '고관절(최소)', val: '45° ~ 52°' },
+          { name: '클릿 권장', val: '미드풋(후퇴)' }, { name: 'KOPS(9시)', val: '0.0 ~ +2.5 cm' },
+        ]
+      },
+      modernAero: {
+        label: '모던 에어로',
+        desc: '최신 프로 트렌드 · 안장 전진·짧은 크랭크·낮은 상체 에어로',
+        ranges: { torso: [25, 35], kneeMax: [140, 146], elbow: [135, 152], hipMin: [42, 48], ankleMax: [80, 98], neck: [120, 145], kops: [0.0, 3.5] },
+        items: [
+          { name: '상체 각도', val: '25° ~ 35°' }, { name: '무릎(최대)', val: '140° ~ 146°' },
+          { name: '팔꿈치', val: '135° ~ 152°' }, { name: '고관절(최소)', val: '42° ~ 48°' },
+          { name: '크랭크/클릿', val: '165mm / 미드풋' }, { name: 'KOPS(9시)', val: '0.0 ~ +3.5 cm' },
         ]
       }
     };
 
-    // 통계 데이터
-    let angleStats = {};
-    function initStatsObject() {
+    // 통계 객체
+    let angleStats = {}, frontStats = {}, rearStats = {};
+    function initStats() {
       angleStats = {};
       JOINT_META.forEach(j => {
-        angleStats[j.key] = {
-          current: null,
-          min: Infinity,
-          max: -Infinity,
-          sumMin: 0,
-          countMin: 0,
-          sumMax: 0,
-          countMax: 0,
-          lastVal: null,
-          trend: 0,
-          localMin: Infinity,
-          localMax: -Infinity,
-          lastMinTime: -10,
-          lastMaxTime: -10
-        };
+        angleStats[j.key] = { current: null, min: Infinity, max: -Infinity, sumMin: 0, countMin: 0, sumMax: 0, countMax: 0, lastVal: null, trend: 0, localMin: Infinity, localMax: -Infinity, lastMinTime: -10, lastMaxTime: -10 };
       });
+      frontStats = {};
+      FRONT_META.forEach(m => { frontStats[m.key] = { current: null, min: Infinity, max: -Infinity, sumAbs: 0, count: 0 }; });
+      rearStats = {};
+      REAR_META.forEach(m => { rearStats[m.key] = { current: null, min: Infinity, max: -Infinity, sumAbs: 0, count: 0 }; });
     }
-    initStatsObject();
+    initStats();
 
-    // 토스트 알림
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.remove('opacity-0');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.add('opacity-0'), 2600);
+      toastTimer = setTimeout(() => toastEl.classList.add('opacity-0'), 2400);
     }
 
-    // 피팅 프리셋 렌더링
-    function renderFitPreset(presetKey) {
-      currentPresetKey = presetKey;
-      const preset = FIT_PRESETS[presetKey];
-      if (!preset) return;
-      fitPresetDesc.textContent = preset.desc;
-      fitPresetList.innerHTML = preset.items.map(it => `
-        <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl px-2.5 py-2 flex flex-col gap-0.5">
-          <span class="text-[10px] text-slate-400">${it.name}</span>
-          <span class="font-mono font-semibold text-white">${it.val}</span>
-        </div>
-      `).join('');
+    function renderFitPreset(key) {
+      currentPresetKey = key;
+      const p = FIT_PRESETS[key];
+      fitPresetDesc.textContent = p.desc;
+      fitPresetList.innerHTML = p.items.map(it => `
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl px-2.5 py-2">
+          <div class="text-[10px] text-slate-400">${it.name}</div>
+          <div class="font-mono font-semibold text-white">${it.val}</div>
+        </div>`).join('');
     }
-    renderFitPreset('comfort');
+    renderFitPreset('modernSport');
 
-    // 피팅 참고 기준 탭 전환 이벤트 (컴포트 / 스포츠 / 레이스)
     fitTabs.forEach(tab => {
       tab.addEventListener('click', () => {
-        const presetKey = tab.dataset.preset;
-        if (!presetKey || !FIT_PRESETS[presetKey]) return;
-        fitTabs.forEach(t => {
-          t.classList.remove('bg-emerald-600', 'text-white');
-          t.classList.add('text-slate-300', 'hover:text-white');
-        });
+        fitTabs.forEach(t => { t.classList.remove('bg-emerald-600', 'text-white'); t.classList.add('text-slate-300'); });
         tab.classList.add('bg-emerald-600', 'text-white');
-        tab.classList.remove('text-slate-300', 'hover:text-white');
-        renderFitPreset(presetKey);
+        tab.classList.remove('text-slate-300');
+        renderFitPreset(tab.dataset.preset);
         updateTableUI();
-        if (videoEl.src && videoEl.readyState >= 2) detectSingleCurrentFrame();
       });
     });
 
-    // 피팅 조정 추천 모달 열기/닫기 이벤트
-    btnOpenFitAdvice?.addEventListener('click', () => {
-      const preset = FIT_PRESETS[currentPresetKey];
-      if (advicePresetBadge && preset) {
-        advicePresetBadge.textContent = preset.label;
-      }
-      if (fitAdviceBody) {
-        fitAdviceBody.innerHTML = buildFitAdviceHTML();
-      }
-      fitAdviceModal?.classList.remove('hidden');
-    });
-
-    btnCloseFitAdvice?.addEventListener('click', () => {
-      fitAdviceModal?.classList.add('hidden');
-    });
-    btnCloseFitAdviceBottom?.addEventListener('click', () => {
-      fitAdviceModal?.classList.add('hidden');
-    });
-    fitAdviceModal?.addEventListener('click', (e) => {
-      if (e.target === fitAdviceModal) fitAdviceModal.classList.add('hidden');
-    });
-
-    // 페달링 효율 진단 리포트 생성 및 모달 이벤트
-    function buildPedalEfficiencyHTML() {
-      const ankleSt = angleStats.ankle;
-      const kneeSt = angleStats.knee;
-      const hipSt = angleStats.hip;
-      const torsoSt = angleStats.torso;
-
-      const hasData = ankleSt.current !== null || kneeSt.current !== null || hipSt.current !== null;
-      if (!hasData) {
-        if (pedalScoreBadge) {
-          pedalScoreBadge.textContent = '측정 데이터 없음';
-          pedalScoreBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600';
-        }
-        return `<div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-300 text-center">측정된 데이터가 부족합니다. 영상을 재생해 최소 2~3바퀴 이상 페달링을 측정한 뒤 다시 확인해 주세요.</div>`;
-      }
-
-      const ankleRange = (ankleSt.min !== Infinity && ankleSt.max !== -Infinity) ? (ankleSt.max - ankleSt.min) : null;
-      const torsoRange = (torsoSt.min !== Infinity && torsoSt.max !== -Infinity) ? (torsoSt.max - torsoSt.min) : null;
-      const kneeMax = kneeSt.countMax > 0 ? (kneeSt.sumMax / kneeSt.countMax) : (kneeSt.max !== -Infinity ? kneeSt.max : null);
-      const hipMin = hipSt.countMin > 0 ? (hipSt.sumMin / hipSt.countMin) : (hipSt.min !== Infinity ? hipSt.min : null);
-      const presetR = FIT_PRESETS[currentPresetKey].ranges;
-
-      let score = 95;
-      const issues = [];
-      const improvements = [];
-
-      // 1) 발목 흔들림 (Ankling 과다) 체크
-      if (ankleRange !== null) {
-        if (ankleRange > 30) {
-          score -= 22;
-          issues.push(`<b>발목 흔들림(Ankling) 과다 (${ankleRange.toFixed(1)}°):</b> 페달을 밟는 동안 발목이 크게 출렁입니다. 안장이 높거나 종아리 힘으로 페달을 쫓아가는 습관일 수 있습니다.`);
-          improvements.push('<b>안장 높이 점검 & 발바닥 수평 유지:</b> 안장을 3~5mm 낮춰보고, 페달을 밟을 때 뒤꿈치를 과하게 들지 말고 발바닥이 지면과 수평에 가깝게 유지되도록 의식해 보세요.');
-        } else if (ankleRange > 22) {
-          score -= 10;
-          issues.push(`<b>발목 움직임 다소 큼 (${ankleRange.toFixed(1)}°):</b> 중~고강도 페달링 시 종아리 피로가 누적될 수 있는 범위입니다.`);
-          improvements.push('<b>발목 안정화 연습:</b> 저강도 구간에서 발목을 부드럽게 고정하고 엉덩이·허벅지 큰 근육으로 밀어내는 감각을 익혀보세요.');
-        }
-      }
-
-      // 2) 상체 흔들림 (들썩임) 체크
-      if (torsoRange !== null) {
-        if (torsoRange > 8) {
-          score -= 18;
-          issues.push(`<b>상체 각도 흔들림 (${torsoRange.toFixed(1)}°):</b> 페달링할 때마다 어깨와 상체가 위아래로 들썩이며 다리 힘이 상체로 새고 있습니다.`);
-          improvements.push('<b>코어 힘 유지 & 가벼운 기어 사용:</b> 배꼽 아래 코어에 살짝 힘을 주어 상체를 고정하고, 케이던스를 높여 부드럽게 회전해 보세요.');
-        } else if (torsoRange > 5) {
-          score -= 8;
-          issues.push(`<b>미세한 상체 반동 (${torsoRange.toFixed(1)}°):</b> 힘을 줄 때 상체가 약간 따라 움직이는 경향이 있습니다.`);
-          improvements.push('<b>어깨 힘 빼기:</b> 핸들바를 꽉 쥐지 말고 팔꿈치를 살짝 굽힌 상태에서 상체 반동을 줄여보세요.');
-        }
-      }
-
-      // 3) 무릎 최대 신전각 (안장 높낮이 기반 비효율)
-      if (kneeMax !== null) {
-        if (kneeMax > presetR.kneeMax[1] + 2) {
-          score -= 15;
-          issues.push(`<b>하사점 과신전 (무릎 최대 ${kneeMax.toFixed(1)}°):</b> 안장이 높아 6시 방향에서 다리가 과하게 펴지고, 골반 바운싱(들썩임)을 유발할 수 있습니다.`);
-          improvements.push('<b>안장 높이 낮추기:</b> 우선 안장을 5mm 정도 낮춰 하사점에서의 부드러운 통과와 골반 안정성을 확보하세요.');
-        } else if (kneeMax < presetR.kneeMax[0] - 2) {
-          score -= 12;
-          issues.push(`<b>하사점 굴곡 과다 (무릎 최대 ${kneeMax.toFixed(1)}°):</b> 안장이 낮아 허벅지 앞쪽(대퇴사두근)에 피로가 집중되고 출력 효율이 떨어집니다.`);
-          improvements.push('<b>안장 높이 올리기:</b> 안장을 5mm 정도 높여 다리가 효율적으로 힘을 쓸 수 있는 구간을 넓혀보세요.');
-        }
-      }
-
-      // 4) 상사점 고관절 접힘 체크
-      if (hipMin !== null && hipMin < presetR.hipMin[0]) {
-        score -= 12;
-        issues.push(`<b>상사점 고관절 접힘 (골반 최소 ${hipMin.toFixed(1)}°):</b> 12시 방향을 지날 때 허벅지가 복부에 가깝게 접히며 부드러운 회전을 방해합니다.`);
-        improvements.push('<b>핸들바 높이/클릿 조정:</b> 핸들 스페이서를 추가하거나 클릿을 2~3mm 뒤쪽(미드풋)으로 옮겨 상사점 공간과 호흡 여유를 확보해 보세요.');
-      }
-
-      score = Math.max(40, Math.min(98, score));
-      const grade = score >= 85 ? '우수' : (score >= 70 ? '양호' : '보완 필요');
-      const badgeColor = score >= 85
-        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-        : (score >= 70 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-rose-500/20 text-rose-300 border-rose-500/30');
-
-      if (pedalScoreBadge) {
-        pedalScoreBadge.textContent = `${score}점 · ${grade}`;
-        pedalScoreBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeColor}`;
-      }
-
-      const overallSummary = score >= 85
-        ? '발목과 상체의 흔들림이 적고 관절 각도가 안정적입니다. 현재의 부드러운 페달링 리듬을 잘 유지하고 계십니다.'
-        : (score >= 70
-          ? '전반적인 페달링 밸런스는 양호하지만, 일부 구간에서 에너지 손실이 발생할 수 있는 흔들림이 감지되었습니다.'
-          : '관절의 과도한 흔들림이나 상하사점 비효율이 확인됩니다. 피팅 미세 조정과 페달링 교정을 함께 진행해 보세요.');
-
-      const issuesHtml = issues.length > 0
-        ? `<ul class="list-disc pl-4 space-y-1.5 text-slate-200 leading-relaxed">${issues.map(i => `<li>${i}</li>`).join('')}</ul>`
-        : `<p class="text-emerald-300">뚜렷한 비효율적 습관(발목 과다 흔들림, 상체 들썩임 등)이 감지되지 않았습니다.</p>`;
-
-      const improveHtml = improvements.length > 0
-        ? `<ul class="list-disc pl-4 space-y-1.5 text-slate-200 leading-relaxed">${improvements.map(i => `<li>${i}</li>`).join('')}</ul>`
-        : `<p class="text-slate-200">현재 포지션을 유지하면서 85~95 RPM의 일정한 케이던스로 한 발 페달링 드릴을 가볍게 병행해 보세요.</p>`;
-
-      return `
-        <div class="p-3.5 rounded-xl border border-sky-500/40 bg-sky-950/25 flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-white">1. 전반적인 페달링 효율</span>
-            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900/70 text-sky-300">${score}점 (${grade})</span>
-          </div>
-          <p class="text-slate-200 leading-relaxed">${overallSummary}</p>
-        </div>
-        <div class="p-3.5 rounded-xl border border-amber-500/40 bg-amber-950/20 flex flex-col gap-1.5">
-          <span class="font-bold text-amber-300">2. 발견된 비효율 및 습관</span>
-          ${issuesHtml}
-        </div>
-        <div class="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/20 flex flex-col gap-1.5">
-          <span class="font-bold text-emerald-300">3. 맞춤 개선 방안</span>
-          ${improveHtml}
-        </div>
-      `;
-    }
-
-    btnOpenPedalEfficiency?.addEventListener('click', () => {
-      if (pedalEfficiencyBody) pedalEfficiencyBody.innerHTML = buildPedalEfficiencyHTML();
-      pedalEfficiencyModal?.classList.remove('hidden');
-    });
-    btnClosePedalEfficiency?.addEventListener('click', () => pedalEfficiencyModal?.classList.add('hidden'));
-    btnClosePedalEfficiencyBottom?.addEventListener('click', () => pedalEfficiencyModal?.classList.add('hidden'));
-    pedalEfficiencyModal?.addEventListener('click', (e) => {
-      if (e.target === pedalEfficiencyModal) pedalEfficiencyModal.classList.add('hidden');
-    });
-
-    // 현재 측정값 기반 조정 수치(mm) 계산 헬퍼
-    function computeFitAdjustments() {
-      const preset = FIT_PRESETS[currentPresetKey];
-      const r = preset.ranges;
-      const adj = { saddleY: 0, saddleX: 0, stemLen: 0, spacerY: 0, notes: [] };
-
-      const kneeSt = angleStats.knee;
-      const kneeVal = kneeSt.countMax > 0 ? (kneeSt.sumMax / kneeSt.countMax) : (kneeSt.max !== -Infinity ? kneeSt.max : null);
-      if (kneeVal !== null) {
-        if (kneeVal < r.kneeMax[0]) {
-          adj.saddleY = Math.max(3, Math.round((r.kneeMax[0] - kneeVal) * 2.5));
-          adj.notes.push({ label: '안장 높이', val: `+${adj.saddleY}mm 올리기`, color: 'emerald', active: true });
-        } else if (kneeVal > r.kneeMax[1]) {
-          adj.saddleY = -Math.max(3, Math.round((kneeVal - r.kneeMax[1]) * 2.5));
-          adj.notes.push({ label: '안장 높이', val: `${adj.saddleY}mm 낮추기`, color: 'rose', active: true });
-        } else {
-          adj.notes.push({ label: '안장 높이', val: '적정 (유지)', color: 'slate', active: false });
-        }
-      }
-
-      if (pedalCrank9SamplesCm.length > 0) {
-        const avgKops = pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length;
-        if (avgKops > 1.5) {
-          adj.saddleX = -Math.min(15, Math.round(avgKops * 5));
-          adj.notes.push({ label: '안장 앞뒤', val: `뒤로 ${Math.abs(adj.saddleX)}mm`, color: 'amber', active: true });
-        } else if (avgKops < -1.5) {
-          adj.saddleX = Math.min(15, Math.round(Math.abs(avgKops) * 5));
-          adj.notes.push({ label: '안장 앞뒤', val: `앞으로 +${adj.saddleX}mm`, color: 'sky', active: true });
-        } else {
-          adj.notes.push({ label: '안장 앞뒤', val: '적정 (유지)', color: 'slate', active: false });
-        }
-      }
-
-      const torsoVal = angleStats.torso.current;
-      if (torsoVal !== null) {
-        if (torsoVal < r.torso[0]) {
-          adj.spacerY = 10;
-          adj.notes.push({ label: '핸들(스페이서)', val: `+${adj.spacerY}mm 높이기`, color: 'amber', active: true });
-        } else if (torsoVal > r.torso[1]) {
-          adj.spacerY = -5;
-          adj.notes.push({ label: '핸들(스페이서)', val: `${adj.spacerY}mm 낮추기`, color: 'sky', active: true });
-        } else {
-          adj.notes.push({ label: '핸들(스페이서)', val: '적정 (유지)', color: 'slate', active: false });
-        }
-      }
-
-      const elbowVal = angleStats.elbow.current;
-      if (elbowVal !== null) {
-        if (elbowVal > r.elbow[1]) {
-          adj.stemLen = -10;
-          adj.notes.push({ label: '스템 길이', val: `${adj.stemLen}mm 짧게`, color: 'amber', active: true });
-        } else if (elbowVal < r.elbow[0]) {
-          adj.stemLen = 10;
-          adj.notes.push({ label: '스템 길이', val: `+${adj.stemLen}mm 길게`, color: 'sky', active: true });
-        } else {
-          adj.notes.push({ label: '스템 길이', val: '적정 (유지)', color: 'slate', active: false });
-        }
-      }
-      return adj;
-    }
-
-    function playFitVisualAnimation() {
-      const adj = computeFitAdjustments();
-      const saddleGroup = document.getElementById('svgSaddleGroup');
-      const seatpost = document.getElementById('svgSeatpost');
-      const saddle = document.getElementById('svgSaddle');
-      const cockpitGroup = document.getElementById('svgCockpitGroup');
-      const spacer = document.getElementById('svgSpacer');
-      const stem = document.getElementById('svgStem');
-      const handlebar = document.getElementById('svgHandlebar');
-      const callouts = document.getElementById('svgCallouts');
-
-      if (!saddleGroup || !cockpitGroup || !callouts) return;
-
-      // 초기화 (기존 위치)
-      saddleGroup.style.transition = 'none';
-      cockpitGroup.style.transition = 'none';
-      saddleGroup.style.transform = 'translate(0px, 0px)';
-      cockpitGroup.style.transform = 'translate(0px, 0px)';
-      callouts.innerHTML = '';
-
-      // 하이라이트 색상 적용
-      const saddleChanged = adj.saddleY !== 0 || adj.saddleX !== 0;
-      const cockpitChanged = adj.stemLen !== 0 || adj.spacerY !== 0;
-      if (seatpost) seatpost.setAttribute('stroke', saddleChanged ? '#34d399' : '#cbd5e1');
-      if (saddle) saddle.setAttribute('stroke', saddleChanged ? '#34d399' : '#e2e8f0');
-      if (spacer) spacer.setAttribute('stroke', adj.spacerY !== 0 ? '#fbbf24' : '#cbd5e1');
-      if (stem) stem.setAttribute('stroke', adj.stemLen !== 0 ? '#38bdf8' : '#e2e8f0');
-      if (handlebar) handlebar.setAttribute('stroke', cockpitChanged ? '#38bdf8' : '#e2e8f0');
-
-      // 요약 카드 렌더링
-      if (fitVisualSummary) {
-        if (adj.notes.length === 0) {
-          fitVisualSummary.innerHTML = `<div class="col-span-full p-3 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-300 text-center">측정된 각도 데이터가 없어 기본 자전거 도면만 표시됩니다.</div>`;
-        } else {
-          fitVisualSummary.innerHTML = adj.notes.map(n => {
-            const cls = n.active
-              ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300'
-              : 'border-slate-700 bg-slate-800/60 text-slate-300';
-            return `<div class="px-3 py-2 rounded-xl border ${cls} flex items-center justify-between gap-2">
-              <span class="font-semibold text-white">${n.label}</span>
-              <span class="font-mono font-bold">${n.val}</span>
-            </div>`;
-          }).join('');
-        }
-      }
-
-      // 다음 프레임에 부드럽게 이동 애니메이션 실행
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          const sx = Math.max(-22, Math.min(22, adj.saddleX * 1.4));
-          const sy = Math.max(-26, Math.min(26, -adj.saddleY * 1.8));
-          const cx = Math.max(-22, Math.min(22, adj.stemLen * 1.6));
-          const cy = Math.max(-24, Math.min(24, -adj.spacerY * 1.5));
-
-          saddleGroup.style.transition = 'transform 3.0s cubic-bezier(0.22, 1, 0.36, 1)';
-          cockpitGroup.style.transition = 'transform 3.0s cubic-bezier(0.22, 1, 0.36, 1)';
-          saddleGroup.style.transform = `translate(${sx}px, ${sy}px)`;
-          cockpitGroup.style.transform = `translate(${cx}px, ${cy}px)`;
-
-          const tags = [];
-          if (adj.saddleY !== 0) {
-            const txt = `안장 ${adj.saddleY > 0 ? '+' : ''}${adj.saddleY}mm`;
-            tags.push(`<g><rect x="72" y="34" width="96" height="24" rx="7" fill="#064e3b" stroke="#34d399" stroke-width="1.5" /><text x="120" y="50" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">${txt}</text></g>`);
-          }
-          if (adj.saddleX !== 0) {
-            const txt = `안장 ${adj.saddleX > 0 ? '앞+' : '뒤'}${adj.saddleX}mm`;
-            tags.push(`<g><rect x="72" y="64" width="96" height="24" rx="7" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1.5" /><text x="120" y="80" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${txt}</text></g>`);
-          }
-          if (adj.spacerY !== 0) {
-            const txt = `핸들 ${adj.spacerY > 0 ? '+' : ''}${adj.spacerY}mm`;
-            tags.push(`<g><rect x="330" y="24" width="96" height="24" rx="7" fill="#78350f" stroke="#fbbf24" stroke-width="1.5" /><text x="378" y="40" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">${txt}</text></g>`);
-          }
-          if (adj.stemLen !== 0) {
-            const txt = `스템 ${adj.stemLen > 0 ? '+' : ''}${adj.stemLen}mm`;
-            tags.push(`<g><rect x="455" y="84" width="96" height="24" rx="7" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5" /><text x="503" y="100" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${txt}</text></g>`);
-          }
-          callouts.innerHTML = tags.join('');
-        });
-      });
-    }
-
-    btnOpenFitVisual?.addEventListener('click', () => {
-      if (visualPresetBadge && FIT_PRESETS[currentPresetKey]) {
-        visualPresetBadge.textContent = FIT_PRESETS[currentPresetKey].label;
-      }
-      fitVisualModal?.classList.remove('hidden');
-      playFitVisualAnimation();
-    });
-    btnReplayFitVisual?.addEventListener('click', playFitVisualAnimation);
-    btnCloseFitVisual?.addEventListener('click', () => fitVisualModal?.classList.add('hidden'));
-    btnCloseFitVisualBottom?.addEventListener('click', () => fitVisualModal?.classList.add('hidden'));
-    fitVisualModal?.addEventListener('click', (e) => {
-      if (e.target === fitVisualModal) fitVisualModal.classList.add('hidden');
-    });
-
-    // 신호등 상태 판별 헬퍼 (컴포트 / 스포츠 / 레이스 기준)
-    function getJointRange(key) {
-      const r = FIT_PRESETS[currentPresetKey]?.ranges;
-      if (!r) return null;
-      if (key === 'neck') return r.neck;
-      if (key === 'torso') return r.torso;
-      if (key === 'elbow') return r.elbow;
-      if (key === 'hip') return r.hipMin;
-      if (key === 'knee') return r.kneeMax;
-      if (key === 'ankle') return r.ankleMax;
-      return null;
-    }
-
-    function getStatusHexColor(key, value) {
-      if (value === null || value === undefined || !isFinite(value)) return null;
-      const range = getJointRange(key);
-      if (!range) return null;
-      const [min, max] = range;
-      if (value >= min && value <= max) return '#34d399';
-      if (value >= min - 5 && value <= max + 5) return '#fbbf24';
-      return '#f87171';
-    }
-
-    function getStatusTextClass(key, value) {
-      if (value === null || value === undefined || !isFinite(value)) return 'text-slate-200';
-      const range = getJointRange(key);
-      if (!range) return 'text-slate-200';
-      const [min, max] = range;
-      if (value >= min && value <= max) return 'text-emerald-400 font-bold';
-      if (value >= min - 5 && value <= max + 5) return 'text-amber-400 font-bold';
-      return 'text-rose-400 font-bold';
-    }
-
-    // 실시간 분석표 UI 업데이트
     function updateTableUI() {
-      if (!angleTableBody) return;
+      if (facingSide === 'front') {
+        tableTitle.textContent = '전면 트래킹 실시간 분석표';
+        angleTableBody.innerHTML = FRONT_META.map(m => {
+          const st = frontStats[m.key];
+          const cur = st.current !== null ? `${st.current >= 0 && m.unit === 'cm' ? '+' : ''}${st.current.toFixed(1)}${m.unit}` : '-';
+          const min = st.min !== Infinity ? `${st.min.toFixed(1)}${m.unit}` : '-';
+          const avg = st.count > 0 ? `${(st.sumAbs / st.count).toFixed(1)}${m.unit}` : '-';
+          const max = st.max !== -Infinity ? `${st.max.toFixed(1)}${m.unit}` : '-';
+          const rng = (st.min !== Infinity && st.max !== -Infinity) ? `${(st.max - st.min).toFixed(1)}${m.unit}` : '-';
+          return `<tr class="hover:bg-slate-800/40"><td class="py-2 pr-1 font-sans font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${m.color}"></span>${m.label}</td><td class="py-2 px-1 text-right text-emerald-400 font-bold">${cur}</td><td class="py-2 px-1 text-right text-sky-400">${min}</td><td class="py-2 px-1 text-right text-sky-300">${avg}</td><td class="py-2 px-1 text-right text-emerald-400">${max}</td><td class="py-2 px-1 text-right text-emerald-300">-</td><td class="py-2 pl-1 text-right text-slate-300">${rng}</td></tr>`;
+        }).join('');
+        return;
+      }
+      if (facingSide === 'rear') {
+        tableTitle.textContent = '후면 분석 실시간 표';
+        angleTableBody.innerHTML = REAR_META.map(m => {
+          const st = rearStats[m.key];
+          const cur = st.current !== null ? `${st.current >= 0 && m.unit === 'cm' ? '+' : ''}${st.current.toFixed(1)}${m.unit}` : '-';
+          const min = st.min !== Infinity ? `${st.min.toFixed(1)}${m.unit}` : '-';
+          const avg = st.count > 0 ? `${(st.sumAbs / st.count).toFixed(1)}${m.unit}` : '-';
+          const max = st.max !== -Infinity ? `${st.max.toFixed(1)}${m.unit}` : '-';
+          const rng = (st.min !== Infinity && st.max !== -Infinity) ? `${(st.max - st.min).toFixed(1)}${m.unit}` : '-';
+          return `<tr class="hover:bg-slate-800/40"><td class="py-2 pr-1 font-sans font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${m.color}"></span>${m.label}</td><td class="py-2 px-1 text-right text-emerald-400 font-bold">${cur}</td><td class="py-2 px-1 text-right text-sky-400">${min}</td><td class="py-2 px-1 text-right text-sky-300">${avg}</td><td class="py-2 px-1 text-right text-emerald-400">${max}</td><td class="py-2 px-1 text-right text-emerald-300">-</td><td class="py-2 pl-1 text-right text-slate-300">${rng}</td></tr>`;
+        }).join('');
+        return;
+      }
+      tableTitle.textContent = '관절 각도 실시간 분석표';
       angleTableBody.innerHTML = JOINT_META.map(j => {
         const st = angleStats[j.key];
-        const curStr = st.current !== null ? `${st.current.toFixed(1)}°` : '-';
-        const minStr = st.min !== Infinity ? `${st.min.toFixed(1)}°` : '-';
-        const avgMinStr = st.countMin > 0 ? `${(st.sumMin / st.countMin).toFixed(1)}°` : '-';
-        const maxStr = st.max !== -Infinity ? `${st.max.toFixed(1)}°` : '-';
-        const avgMaxStr = st.countMax > 0 ? `${(st.sumMax / st.countMax).toFixed(1)}°` : '-';
-        const rngStr = (st.min !== Infinity && st.max !== -Infinity) ? `${(st.max - st.min).toFixed(1)}°` : '-';
-
-        const statusVal = j.key === 'knee'
-          ? (st.countMax > 0 ? st.sumMax / st.countMax : (st.max !== -Infinity ? st.max : st.current))
-          : j.key === 'hip'
-          ? (st.countMin > 0 ? st.sumMin / st.countMin : (st.min !== Infinity ? st.min : st.current))
-          : st.current;
-        const curCls = getStatusTextClass(j.key, statusVal);
-
-        return `
-          <tr class="hover:bg-slate-800/40 transition">
-            <td class="py-2 pr-1.5 font-sans font-semibold flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${j.color}"></span>
-              <span class="text-slate-200">${j.label}</span>
-            </td>
-            <td class="py-2 px-1 text-right ${curCls}">${curStr}</td>
-            <td class="py-2 px-1 text-right text-sky-400/90">${minStr}</td>
-            <td class="py-2 px-1 text-right text-sky-300" title="감지 ${st.countMin}회">${avgMinStr}</td>
-            <td class="py-2 px-1 text-right text-emerald-400/90">${maxStr}</td>
-            <td class="py-2 px-1 text-right text-emerald-300" title="감지 ${st.countMax}회">${avgMaxStr}</td>
-            <td class="py-2 pl-1 text-right text-slate-300">${rngStr}</td>
-          </tr>
-        `;
+        const cur = st.current !== null ? `${st.current.toFixed(1)}°` : '-';
+        const min = st.min !== Infinity ? `${st.min.toFixed(1)}°` : '-';
+        const avgMin = st.countMin > 0 ? `${(st.sumMin / st.countMin).toFixed(1)}°` : '-';
+        const max = st.max !== -Infinity ? `${st.max.toFixed(1)}°` : '-';
+        const avgMax = st.countMax > 0 ? `${(st.sumMax / st.countMax).toFixed(1)}°` : '-';
+        const rng = (st.min !== Infinity && st.max !== -Infinity) ? `${(st.max - st.min).toFixed(1)}°` : '-';
+        return `<tr class="hover:bg-slate-800/40"><td class="py-2 pr-1 font-sans font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${j.color}"></span>${j.label}</td><td class="py-2 px-1 text-right text-emerald-400 font-bold">${cur}</td><td class="py-2 px-1 text-right text-sky-400">${min}</td><td class="py-2 px-1 text-right text-sky-300">${avgMin}</td><td class="py-2 px-1 text-right text-emerald-400">${max}</td><td class="py-2 px-1 text-right text-emerald-300">${avgMax}</td><td class="py-2 pl-1 text-right text-slate-300">${rng}</td></tr>`;
       }).join('');
-    }
-
-    // 피팅 조정 추천 리포트 HTML 생성
-    function buildFitAdviceHTML() {
-      const preset = FIT_PRESETS[currentPresetKey];
-      const r = preset.ranges;
-      const cards = [];
-
-      const kneeSt = angleStats.knee;
-      const kneeVal = kneeSt.countMax > 0 ? (kneeSt.sumMax / kneeSt.countMax) : (kneeSt.max !== -Infinity ? kneeSt.max : null);
-      if (kneeVal !== null) {
-        const [min, max] = r.kneeMax;
-        if (kneeVal < min) {
-          const diff = min - kneeVal;
-          const mm = Math.max(3, Math.round(diff * 2.5));
-          cards.push({ title: '무릎 (최대 이완)', status: '낮음', color: 'amber', val: `${kneeVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: `권장보다 약 ${diff.toFixed(1)}° 작습니다. 안장이 낮은 상태이므로 안장을 약 +${mm}mm 높여보세요.` });
-        } else if (kneeVal > max) {
-          const diff = kneeVal - max;
-          const mm = Math.max(3, Math.round(diff * 2.5));
-          cards.push({ title: '무릎 (최대 이완)', status: '높음', color: 'rose', val: `${kneeVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: `권장보다 약 ${diff.toFixed(1)}° 큽니다. 안장이 높은 상태이므로 안장을 약 -${mm}mm 낮춰보세요.` });
-        } else {
-          cards.push({ title: '무릎 (최대 이완)', status: '적정', color: 'emerald', val: `${kneeVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '안장 높이가 권장 범위 안에 잘 들어와 있습니다.' });
-        }
-      }
-
-      const torsoVal = angleStats.torso.current;
-      if (torsoVal !== null) {
-        const [min, max] = r.torso;
-        if (torsoVal < min) {
-          cards.push({ title: '상체 각도', status: '숙여짐', color: 'amber', val: `${torsoVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상체가 권장보다 더 숙여져 있습니다. 스템 스페이서를 추가하거나 핸들바를 살짝 높여보세요.' });
-        } else if (torsoVal > max) {
-          cards.push({ title: '상체 각도', status: '세워짐', color: 'sky', val: `${torsoVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상체가 권장보다 세워져 있습니다. 더 스포티한 자세를 원하면 스페이서를 빼거나 스템을 낮춰보세요.' });
-        } else {
-          cards.push({ title: '상체 각도', status: '적정', color: 'emerald', val: `${torsoVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '상체 각도가 선택한 성향에 잘 맞습니다.' });
-        }
-      }
-
-      const elbowVal = angleStats.elbow.current;
-      if (elbowVal !== null) {
-        const [min, max] = r.elbow;
-        if (elbowVal > max) {
-          cards.push({ title: '팔꿈치 여유각', status: '과신전', color: 'amber', val: `${elbowVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '팔이 많이 펴져 있습니다. 스템 길이를 10mm 줄이거나 안장을 살짝 앞으로 당겨 여유각을 만드세요.' });
-        } else if (elbowVal < min) {
-          cards.push({ title: '팔꿈치 여유각', status: '좁음', color: 'sky', val: `${elbowVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '팔이 많이 굽혀져 있습니다. 필요 시 스템 길이를 조금 늘리는 것을 고려해 보세요.' });
-        } else {
-          cards.push({ title: '팔꿈치 여유각', status: '적정', color: 'emerald', val: `${elbowVal.toFixed(1)}°`, range: `${min}°~${max}°`, tip: '노면 충격을 흡수하기 좋은 적정 여유각입니다.' });
-        }
-      }
-
-      const hipSt = angleStats.hip;
-      const hipVal = hipSt.countMin > 0 ? (hipSt.sumMin / hipSt.countMin) : (hipSt.min !== Infinity ? hipSt.min : hipSt.current);
-      if (hipVal !== null) {
-        const [min, max] = r.hipMin;
-        if (hipVal < min) {
-          cards.push({
-            title: '고관절 (최소 굴곡)',
-            status: '좁음(접힘)',
-            color: 'rose',
-            val: `${hipVal.toFixed(1)}°`,
-            range: `${min}°~${max}°`,
-            tip: `상사점 부근에서 골반이 권장보다 약 ${(min - hipVal).toFixed(1)}° 더 접힙니다. 허벅지-복부 간섭을 줄이려면 핸들바를 높이거나 안장을 살짝 앞으로 당겨보세요. (장기적으로는 짧은 크랭크도 도움이 됩니다.)`
-          });
-        } else if (hipVal > max) {
-          cards.push({
-            title: '고관절 (최소 굴곡)',
-            status: '여유',
-            color: 'sky',
-            val: `${hipVal.toFixed(1)}°`,
-            range: `${min}°~${max}°`,
-            tip: '골반 각도에 여유가 충분합니다. 호흡과 힘 전달이 편안한 상태이며, 원하시면 핸들바를 조금 낮춰 에어로 포지션을 시도해 볼 수 있습니다.'
-          });
-        } else {
-          cards.push({
-            title: '고관절 (최소 굴곡)',
-            status: '적정',
-            color: 'emerald',
-            val: `${hipVal.toFixed(1)}°`,
-            range: `${min}°~${max}°`,
-            tip: '페달 상사점에서 고관절이 원활하게 열려 있어 호흡과 페달링 효율이 좋습니다.'
-          });
-        }
-      }
-
-      if (pedalCrank9SamplesCm.length > 0) {
-        const avgPedalKops = pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length;
-        if (avgPedalKops > 1.5) {
-          cards.push({ title: '크랭크 9시 KOPS (무릎-페달 중심축)', status: '앞쪽', color: 'amber', val: `+${avgPedalKops.toFixed(1)} cm`, range: '-1.5 ~ +1.5 cm', tip: `페달 중심축보다 무릎이 앞쪽에 있습니다. 안장을 약 ${Math.min(15, Math.round(avgPedalKops * 5))}mm 뒤로 이동(후퇴)해 보세요.` });
-        } else if (avgPedalKops < -1.5) {
-          cards.push({ title: '크랭크 9시 KOPS (무릎-페달 중심축)', status: '뒤쪽', color: 'sky', val: `${avgPedalKops.toFixed(1)} cm`, range: '-1.5 ~ +1.5 cm', tip: `페달 중심축보다 무릎이 뒤쪽에 있습니다. 안장을 약 ${Math.min(15, Math.round(Math.abs(avgPedalKops) * 5))}mm 앞으로 이동(전진)해 보세요.` });
-        } else {
-          cards.push({ title: '크랭크 9시 KOPS (무릎-페달 중심축)', status: '적정', color: 'emerald', val: `${avgPedalKops >= 0 ? '+' : ''}${avgPedalKops.toFixed(1)} cm`, range: '-1.5 ~ +1.5 cm', tip: '페달 9시 방향에서 무릎과 페달 중심축이 이상적인 수직 정렬에 가깝습니다.' });
-        }
-      }
-
-      const ankleSt = angleStats.ankle;
-      const ankleVal = ankleSt.countMax > 0 ? (ankleSt.sumMax / ankleSt.countMax) : (ankleSt.max !== -Infinity ? ankleSt.max : ankleSt.current);
-      const avgKopsForCombo = pedalCrank9SamplesCm.length > 0 ? (pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length) : null;
-
-      if (hipVal !== null || torsoVal !== null || kneeVal !== null) {
-        const [hipMin] = r.hipMin;
-        const [torsoMin] = r.torso;
-        const [kneeMin, kneeMax] = r.kneeMax;
-        const isHipTight = hipVal !== null && hipVal < hipMin;
-        const isTorsoLow = torsoVal !== null && torsoVal < torsoMin;
-
-        let saddleHeightTip = '현재 무릎과 고관절 각도 기준으로 안장 높이는 큰 문제 없이 유지하셔도 좋습니다.';
-        if (kneeVal !== null && kneeVal < kneeMin && isHipTight) {
-          saddleHeightTip = '무릎 신전각이 작고 고관절도 접혀 있어 안장이 낮은 편입니다. 우선 안장을 5~10mm 높여 두 각도를 함께 열어보세요.';
-        } else if (kneeVal !== null && kneeVal > kneeMax && isHipTight) {
-          saddleHeightTip = '무릎은 충분히 펴지지만 고관절이 접혀 있습니다. 안장은 3~5mm 정도만 소폭 낮추고, 대신 핸들바 높이를 올리는 방향이 안전합니다.';
-        } else if (kneeVal !== null && kneeVal < kneeMin) {
-          saddleHeightTip = `무릎 최대 이완각 기준으로 안장을 약 +${Math.max(3, Math.round((kneeMin - kneeVal) * 2.5))}mm 높이는 것을 권장합니다.`;
-        } else if (kneeVal !== null && kneeVal > kneeMax) {
-          saddleHeightTip = `무릎 최대 이완각 기준으로 안장을 약 -${Math.max(3, Math.round((kneeVal - kneeMax) * 2.5))}mm 낮추는 것을 권장합니다.`;
-        }
-
-        let saddleForeAftTip = '현재 상체·고관절 각도와 KOPS 기준으로 안장 앞뒤 위치는 균형 잡혀 있습니다.';
-        if (isHipTight && isTorsoLow) {
-          if (avgKopsForCombo !== null && avgKopsForCombo > 1.5) {
-            saddleForeAftTip = '상체가 숙여지고 고관절이 접힌 상태지만 무릎이 이미 페달 중심축보다 앞쪽입니다. 안장을 더 당기기보다 스템 스페이서(핸들 높이 상승)로 고관절을 여세요.';
-          } else {
-            saddleForeAftTip = '상체가 낮고 고관절이 접혀 있어, 안장을 5~10mm 앞으로 이동(전진)해 골반을 회전시켜 주면 페달링이 한결 편해집니다.';
-          }
-        } else if (avgKopsForCombo !== null && avgKopsForCombo > 1.5) {
-          saddleForeAftTip = `크랭크 9시 KOPS(무릎-페달 중심축)가 +${avgKopsForCombo.toFixed(1)}cm로 앞쪽입니다. 고관절이 허용하는 범위 내에서 안장을 약 5~10mm 뒤로 이동(후퇴)해 보세요.`;
-        } else if (avgKopsForCombo !== null && avgKopsForCombo < -1.5) {
-          saddleForeAftTip = `크랭크 9시 KOPS(무릎-페달 중심축)가 ${avgKopsForCombo.toFixed(1)}cm로 뒤쪽입니다. 안장을 약 5~10mm 앞으로 이동(전진)해 하중 균형을 맞춰보세요.`;
-        }
-
-        let cleatTip = '기본적인 발볼(엄지/새끼발가락 중족골 사이) 중앙 세팅에서 시작해 발목 피로도에 맞춰 2~3mm 단위로 미세 조정하세요.';
-        if (isHipTight || (ankleVal !== null && ankleVal > r.ankleMax[1])) {
-          cleatTip = '고관절이 접히거나 발목 신전(까치발)이 큰 편입니다. 클릿을 신발 뒤쪽(미드풋 방향)으로 3~5mm 이동하면 종아리·발목 부담을 줄이고 상사점 고관절 여유를 확보하는 데 도움이 됩니다.';
-        } else if (ankleVal !== null && ankleVal < r.ankleMax[0]) {
-          cleatTip = '발목 각도가 비교적 낮은 편(뒤꿈치 내려감)입니다. 클릿을 2~3mm 뒤쪽으로 조정해 발목 안정성을 높이거나, 현재가 편하다면 유지하세요.';
-        } else if (currentPresetKey === 'race') {
-          cleatTip = '레이스 성향에서는 발볼 중심 또는 약간 앞쪽 세팅이 순발력에 유리하지만, 장거리·무릎 부담이 느껴지면 2~3mm 뒤쪽(미드풋)으로 옮기는 것을 권장합니다.';
-        }
-
-        cards.push({
-          title: '종합 세팅 추천 (고관절 × 상체 각도 기준)',
-          status: '통합 가이드',
-          color: 'sky',
-          val: `${FIT_PRESETS[currentPresetKey].label.split(' ')[0]}`,
-          range: '안장·클릿 연계',
-          tip: `• <b>안장 높낮이:</b> ${saddleHeightTip}<br />• <b>안장 앞뒤 위치:</b> ${saddleForeAftTip}<br />• <b>클릿 앞뒤 세팅:</b> ${cleatTip}`
-        });
-      }
-
-      if (cards.length === 0) {
-        return `<div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-300 text-center">측정된 데이터가 부족합니다. 영상을 재생해 각도를 먼저 측정해 주세요.</div>`;
-      }
-
-      const colorMap = {
-        emerald: 'border-emerald-500/40 bg-emerald-950/25 text-emerald-300',
-        amber: 'border-amber-500/40 bg-amber-950/25 text-amber-300',
-        rose: 'border-rose-500/40 bg-rose-950/25 text-rose-300',
-        sky: 'border-sky-500/40 bg-sky-950/25 text-sky-300',
-      };
-
-      return cards.map(c => `
-        <div class="p-3.5 rounded-xl border ${colorMap[c.color] || colorMap.emerald} flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-white">${c.title}</span>
-            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-900/70">${c.val} (권장 ${c.range}) · ${c.status}</span>
-          </div>
-          <p class="text-slate-200 leading-relaxed">${c.tip}</p>
-        </div>
-      `).join('');
-    }
-
-    // 실시간 각도 파형 그래프 그리기
-    function drawAngleChart() {
-      if (!angleChartCanvas || !chartCtx) return;
-      const rect = angleChartCanvas.getBoundingClientRect();
-      const w = Math.max(200, Math.floor(rect.width));
-      const h = Math.max(100, Math.floor(rect.height));
-      if (angleChartCanvas.width !== w || angleChartCanvas.height !== h) {
-        angleChartCanvas.width = w;
-        angleChartCanvas.height = h;
-      }
-      chartCtx.clearRect(0, 0, w, h);
-
-      chartCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
-      chartCtx.lineWidth = 1;
-      for (let i = 1; i <= 3; i++) {
-        const y = (h / 4) * i;
-        chartCtx.beginPath();
-        chartCtx.moveTo(0, y);
-        chartCtx.lineTo(w, y);
-        chartCtx.stroke();
-      }
-
-      const series = [
-        { data: angleHistory.knee, color: '#34d399' },
-        { data: angleHistory.hip, color: '#a78bfa' },
-        { data: angleHistory.ankle, color: '#fb923c' },
-      ];
-      series.forEach(s => {
-        if (s.data.length < 2) return;
-        chartCtx.strokeStyle = s.color;
-        chartCtx.lineWidth = 2;
-        chartCtx.beginPath();
-        s.data.forEach((val, idx) => {
-          const x = (idx / (CHART_MAX_POINTS - 1)) * w;
-          const y = h - ((Math.max(30, Math.min(180, val)) - 30) / 150) * h;
-          if (idx === 0) chartCtx.moveTo(x, y);
-          else chartCtx.lineTo(x, y);
-        });
-        chartCtx.stroke();
-      });
     }
     updateTableUI();
 
-    // MediaPipe Pose Landmarker 초기화
-    async function initPoseLandmarker() {
-      try {
-        const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-        );
-        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-        const modelUrls = isMobile
-          ? [
-              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
-              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
-            ]
-          : [
-              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task',
-              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'
-            ];
-
-        const delegates = isMobile ? ['CPU', 'GPU'] : ['GPU', 'CPU'];
-        let loaded = false;
-        for (const modelAssetPath of modelUrls) {
-          for (const delegate of delegates) {
-            try {
-              poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-                baseOptions: { modelAssetPath, delegate },
-                runningMode: 'VIDEO',
-                numPoses: 1
-              });
-              loaded = true;
-              break;
-            } catch (e) {}
-          }
-          if (loaded) break;
-        }
-        if (!loaded) throw new Error('모델 초기화 실패');
-
-        modelStatus.className = 'flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-        modelStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>AI 분석 준비 완료${isMobile ? ' (모바일)' : ''}</span>`;
-      } catch (err) {
-        modelStatus.className = 'flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
-        modelStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>AI 모델 로드 실패</span>';
-        showToast('AI 모델 로딩에 실패했습니다. 네트워크 상태를 확인해 주세요.');
-      }
-    }
-    initPoseLandmarker();
-
-    // 캔버스 크기 동기화
-    function syncCanvasSize() {
-      const rect = dropZone.getBoundingClientRect();
-      overlayCanvas.width = rect.width;
-      overlayCanvas.height = rect.height;
-    }
-    window.addEventListener('resize', () => {
-      syncCanvasSize();
-      if (videoEl.src && videoEl.readyState >= 2) detectSingleCurrentFrame();
-    });
-
-    // 비디오가 캔버스 내에 실제로 그려지는 영역 계산
-    function getVideoDrawMetrics() {
-      const cw = overlayCanvas.width;
-      const ch = overlayCanvas.height;
-      const vw = videoEl.videoWidth || 1;
-      const vh = videoEl.videoHeight || 1;
-      const videoAspect = vw / vh;
-      const canvasAspect = cw / ch;
-      let dw, dh, ox, oy;
-      if (videoAspect > canvasAspect) {
-        dw = cw;
-        dh = cw / videoAspect;
-        ox = 0;
-        oy = (ch - dh) / 2;
-      } else {
-        dh = ch;
-        dw = ch * videoAspect;
-        ox = (cw - dw) / 2;
-        oy = 0;
-      }
-      return { ox, oy, dw, dh };
+    function resetStats() {
+      initStats();
+      prevValidPoints = {};
+      smoothedAngles = {};
+      pedalCrank9SamplesCm = [];
+      lastCrank9CaptureTime = -10;
+      angleHistory = { knee: [], hip: [], ankle: [] };
+      kneeTrailPoints = [];
+      frontLeftTrail = [];
+      frontRightTrail = [];
+      rearHipTrail = [];
+      bbCurrentOffset.textContent = '-';
+      pedalCrank9Offset.textContent = '-';
+      pedalCrank9Count.textContent = '감지 0회';
+      drawAngleChart();
+      updateTableUI();
     }
 
     function calcAngle(a, b, c) {
-      const abx = a.x - b.x;
-      const aby = a.y - b.y;
-      const cbx = c.x - b.x;
-      const cby = c.y - b.y;
-      const dot = abx * cbx + aby * cby;
-      const magAB = Math.hypot(abx, aby);
-      const magCB = Math.hypot(cbx, cby);
-      if (magAB === 0 || magCB === 0) return 0;
-      const cosAngle = Math.max(-1, Math.min(1, dot / (magAB * magCB)));
-      return (Math.acos(cosAngle) * 180) / Math.PI;
+      const abx = a.x - b.x, aby = a.y - b.y, cbx = c.x - b.x, cby = c.y - b.y;
+      const mag = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
+      if (mag === 0) return 0;
+      return (Math.acos(Math.max(-1, Math.min(1, (abx * cbx + aby * cby) / mag))) * 180) / Math.PI;
     }
 
-    function calcTorsoAngle(shoulder, hip) {
-      const dx = Math.abs(shoulder.x - hip.x);
-      const dy = Math.abs(shoulder.y - hip.y);
-      return (Math.atan2(dy, dx) * 180) / Math.PI;
+    function getVideoDrawMetrics() {
+      const cw = overlayCanvas.width, ch = overlayCanvas.height;
+      const vw = videoEl.videoWidth || 1, vh = videoEl.videoHeight || 1;
+      const va = vw / vh, ca = cw / ch;
+      if (va > ca) { const dw = cw, dh = cw / va; return { ox: 0, oy: (ch - dh) / 2, dw, dh }; }
+      const dh = ch, dw = ch * va; return { ox: (cw - dw) / 2, oy: 0, dw, dh };
     }
 
-    function isInAnalysisRange(t) {
-      if (inputMode === 'camera') {
-        return isLiveRecording;
-      }
+    function getPt(name, lm, ox, oy, dw, dh) {
+      const x = ox + lm.x * dw, y = oy + lm.y * dh;
+      const prev = prevValidPoints[name];
+      const sm = prev ? { x: prev.x + (x - prev.x) * 0.55, y: prev.y + (y - prev.y) * 0.55 } : { x, y };
+      prevValidPoints[name] = sm;
+      return sm;
+    }
+
+    function drawLabel(text, x, y, color) {
+      ctx.font = 'bold 11px Inter, sans-serif';
+      const w = ctx.measureText(text).width + 10, h = 18;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y);
+    }
+
+    function drawAngleChart() {
+      const rect = angleChartCanvas.getBoundingClientRect();
+      const w = Math.max(200, Math.floor(rect.width)), h = Math.max(80, Math.floor(rect.height));
+      if (angleChartCanvas.width !== w || angleChartCanvas.height !== h) { angleChartCanvas.width = w; angleChartCanvas.height = h; }
+      chartCtx.clearRect(0, 0, w, h);
+      [[angleHistory.knee, '#34d399'], [angleHistory.hip, '#a78bfa'], [angleHistory.ankle, '#fb923c']].forEach(([arr, col]) => {
+        if (arr.length < 2) return;
+        chartCtx.strokeStyle = col; chartCtx.lineWidth = 2; chartCtx.beginPath();
+        arr.forEach((v, i) => {
+          const x = (i / (CHART_MAX_POINTS - 1)) * w;
+          const y = h - ((Math.max(30, Math.min(180, v)) - 30) / 150) * h;
+          i === 0 ? chartCtx.moveTo(x, y) : chartCtx.lineTo(x, y);
+        });
+        chartCtx.stroke();
+      });
+    }
+
+    function isInRange(t) {
       if (rangeStartSec !== null && t < rangeStartSec) return false;
       if (rangeEndSec !== null && t > rangeEndSec) return false;
       return true;
     }
 
-    function updateRangeHighlightBar() {
-      const dur = videoEl.duration || 0;
-      if (dur <= 0 || (rangeStartSec === null && rangeEndSec === null)) {
-        rangeHighlightBar.classList.add('hidden');
-        return;
-      }
-      const s = rangeStartSec !== null ? Math.max(0, Math.min(dur, rangeStartSec)) : 0;
-      const e = rangeEndSec !== null ? Math.max(s, Math.min(dur, rangeEndSec)) : dur;
-      const leftPct = (s / dur) * 100;
-      const widthPct = Math.max(1, ((e - s) / dur) * 100);
-      rangeHighlightBar.style.left = `${leftPct}%`;
-      rangeHighlightBar.style.width = `${widthPct}%`;
-      rangeHighlightBar.classList.remove('hidden');
-    }
-
-    function resetStats() {
-      initStatsObject();
-      prevValidPoints = {};
-      prevRawAngles = {};
-      smoothedAngles = {};
-      correctedFrameCount = 0;
-      maxForwardKneeOffsetCm = -Infinity;
-      maxForwardKneeDirText = '대기 중';
-      crank9SamplesCm = [];
-      pedalCrank9SamplesCm = [];
-      lastCrank9CaptureTime = -10;
-      angleHistory = { knee: [], hip: [], ankle: [] };
-      kneeTrailPoints = [];
-      manualJointPoints = null;
-      drawAngleChart();
-
-      bbCurrentOffset.textContent = '-';
-      bbCurrentDir.textContent = bbPointNorm ? '재생 시 측정 시작' : 'BB 센터를 먼저 찍으세요';
-      bbMaxOffset.textContent = '-';
-      bbMaxDir.textContent = '대기 중';
-      if (pedalCrank9Offset) pedalCrank9Offset.textContent = '-';
-      if (pedalCrank9Dir) pedalCrank9Dir.textContent = '페달 축 기준 전방 수평 대기 중';
-      if (pedalCrank9Count) pedalCrank9Count.textContent = '감지 0회';
-      if (filterStatsLabel) filterStatsLabel.textContent = '보정 0회';
-      lockBadge.classList.add('hidden');
-      updateTableUI();
-    }
-
-    function getFilteredJointPoint(name, targetLm, ox, oy, dw, dh, flags) {
-      const visThreshold = sliderVisThreshold ? parseFloat(sliderVisThreshold.value) : 0.5;
-      const swapGuardOn = toggleSwapGuard ? toggleSwapGuard.checked : true;
-      const prev = prevValidPoints[name];
-
-      const x = ox + targetLm.x * dw;
-      const y = oy + targetLm.y * dh;
-      const vis = targetLm.visibility ?? 1;
-
-      if (vis < visThreshold && prev) {
-        flags.locked = true;
-        flags.reason = '신뢰도 낮음 (이전 값 유지)';
-        return prev;
-      }
-
-      if (swapGuardOn && prev) {
-        const dist = Math.hypot(x - prev.x, y - prev.y);
-        const maxJumpPx = Math.max(dw, dh) * 0.14;
-        if (dist > maxJumpPx) {
-          flags.locked = true;
-          flags.reason = '반대편 다리 튐 차단';
-          return prev;
-        }
-      }
-
-      const smoothFactor = sliderSmoothStrength ? parseFloat(sliderSmoothStrength.value) : 0.45;
-      const alpha = 1 - smoothFactor;
-      const smoothed = prev
-        ? { x: prev.x + (x - prev.x) * alpha, y: prev.y + (y - prev.y) * alpha, vis }
-        : { x, y, vis };
-
-      prevValidPoints[name] = smoothed;
-      return smoothed;
-    }
-
-    function updateAngleValue(key, rawValue, inRange) {
-      const prevAngle = prevRawAngles[key];
-      if (toggleSwapGuard?.checked && prevAngle !== undefined && Math.abs(rawValue - prevAngle) > MAX_ANGLE_JUMP_PER_FRAME) {
-        return true;
-      }
-      prevRawAngles[key] = rawValue;
-
-      const smoothFactor = sliderSmoothStrength ? parseFloat(sliderSmoothStrength.value) : 0.45;
-      const alpha = 1 - smoothFactor;
-      smoothedAngles[key] = smoothedAngles[key] === undefined
-        ? rawValue
-        : smoothedAngles[key] + (rawValue - smoothedAngles[key]) * alpha;
-
+    function recordAngle(key, raw, inRange) {
+      smoothedAngles[key] = smoothedAngles[key] === undefined ? raw : smoothedAngles[key] + (raw - smoothedAngles[key]) * 0.55;
       const val = smoothedAngles[key];
       const st = angleStats[key];
       st.current = val;
-      if (inRange) {
-        if (val < st.min) st.min = val;
-        if (val > st.max) st.max = val;
-
-        const t = videoEl.currentTime;
-        const deltaThreshold = 1.5;
-        const minCooldown = 0.25;
-
-        if (st.lastVal !== null) {
-          const diff = val - st.lastVal;
-          if (st.trend === 0) {
-            if (diff > deltaThreshold) { st.trend = 1; st.localMax = val; st.lastVal = val; }
-            else if (diff < -deltaThreshold) { st.trend = -1; st.localMin = val; st.lastVal = val; }
-          } else if (st.trend === 1) {
-            if (val > st.localMax) st.localMax = val;
-            if (st.localMax - val > deltaThreshold * 2 && (t - st.lastMaxTime) > minCooldown) {
-              st.sumMax += st.localMax;
-              st.countMax++;
-              st.lastMaxTime = t;
-              st.trend = -1;
-              st.localMin = val;
-            }
-            st.lastVal = val;
-          } else if (st.trend === -1) {
-            if (val < st.localMin) st.localMin = val;
-            if (val - st.localMin > deltaThreshold * 2 && (t - st.lastMinTime) > minCooldown) {
-              st.sumMin += st.localMin;
-              st.countMin++;
-              st.lastMinTime = t;
-              st.trend = 1;
-              st.localMax = val;
-            }
-            st.lastVal = val;
-          }
-        } else {
-          st.lastVal = val;
-          st.localMin = val;
-          st.localMax = val;
-        }
+      if (!inRange) return;
+      if (val < st.min) st.min = val;
+      if (val > st.max) st.max = val;
+      const t = videoEl.currentTime;
+      if (st.lastVal !== null) {
+        const diff = val - st.lastVal;
+        if (st.trend === 0) { if (diff > 1.5) { st.trend = 1; st.localMax = val; } else if (diff < -1.5) { st.trend = -1; st.localMin = val; } }
+        else if (st.trend === 1) { if (val > st.localMax) st.localMax = val; if (st.localMax - val > 3 && t - st.lastMaxTime > 0.25) { st.sumMax += st.localMax; st.countMax++; st.lastMaxTime = t; st.trend = -1; st.localMin = val; } }
+        else { if (val < st.localMin) st.localMin = val; if (val - st.localMin > 3 && t - st.lastMinTime > 0.25) { st.sumMin += st.localMin; st.countMin++; st.lastMinTime = t; st.trend = 1; st.localMax = val; } }
       }
-      return false;
-    }
-
-    function drawAngleLabel(text, x, y, color) {
-      ctx.font = 'bold 12px Inter, sans-serif';
-      const padX = 6;
-      const w = ctx.measureText(text).width + padX * 2;
-      const h = 20;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(x - w / 2, y - h / 2, w, h, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, x, y);
+      st.lastVal = val;
     }
 
     function renderPose(landmarks) {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
       const { ox, oy, dw, dh } = getVideoDrawMetrics();
-      const inRange = isInAnalysisRange(videoEl.currentTime);
+      const inRange = isInRange(videoEl.currentTime);
+      rangeOutBadge.classList.toggle('hidden', inRange || (rangeStartSec === null && rangeEndSec === null));
+      if (!landmarks || !landmarks.length) return;
 
-      if (rangeStartSec !== null || rangeEndSec !== null) {
-        rangeOutBadge.classList.toggle('hidden', inRange);
-      } else {
-        rangeOutBadge.classList.add('hidden');
-      }
-      if (inputMode === 'camera') {
-        rangeOutBadge.classList.toggle('hidden', isLiveRecording);
-        rangeOutBadge.textContent = isLiveRecording ? '' : '집계 대기 중 (시작 버튼 클릭)';
-      } else {
-        rangeOutBadge.textContent = '구간 외 (집계 제외)';
-      }
+      // 전면 트래킹 모드
+      if (facingSide === 'front') {
+        const lSh = getPt('f_ls', landmarks[11], ox, oy, dw, dh), rSh = getPt('f_rs', landmarks[12], ox, oy, dw, dh);
+        const lHp = getPt('f_lh', landmarks[23], ox, oy, dw, dh), rHp = getPt('f_rh', landmarks[24], ox, oy, dw, dh);
+        const lKn = getPt('f_lk', landmarks[25], ox, oy, dw, dh), rKn = getPt('f_rk', landmarks[26], ox, oy, dw, dh);
+        const lAn = getPt('f_la', landmarks[27], ox, oy, dw, dh), rAn = getPt('f_ra', landmarks[28], ox, oy, dw, dh);
 
-      // BB 센터 수직 기준선 그리기
-      let bbPx = null;
-      if (bbPointNorm) {
-        bbPx = { x: ox + bbPointNorm.x * dw, y: oy + bbPointNorm.y * dh };
-        ctx.save();
-        ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        ctx.moveTo(bbPx.x, oy);
-        ctx.lineTo(bbPx.x, oy + dh);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (calibratedCrankRadiusNorm !== null) {
-          const crankRadiusPx = calibratedCrankRadiusNorm * dw;
-          ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.arc(bbPx.x, bbPx.y, crankRadiusPx, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-
-        ctx.fillStyle = '#f43f5e';
-        ctx.beginPath();
-        ctx.arc(bbPx.x, bbPx.y, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        drawAngleLabel('BB', bbPx.x, bbPx.y + 18, '#f43f5e');
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(52,211,153,0.5)'; ctx.beginPath(); ctx.moveTo(lAn.x, oy); ctx.lineTo(lAn.x, oy + dh); ctx.stroke();
+        ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.beginPath(); ctx.moveTo(rAn.x, oy); ctx.lineTo(rAn.x, oy + dh); ctx.stroke();
         ctx.restore();
+
+        frontLeftTrail.push({ x: lKn.x, y: lKn.y }); if (frontLeftTrail.length > KNEE_TRAIL_MAX) frontLeftTrail.shift();
+        frontRightTrail.push({ x: rKn.x, y: rKn.y }); if (frontRightTrail.length > KNEE_TRAIL_MAX) frontRightTrail.shift();
+        if (showKneeTrail) {
+          [[frontLeftTrail, '#34d399'], [frontRightTrail, '#38bdf8']].forEach(([arr, col]) => {
+            if (arr.length < 2) return;
+            ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath();
+            arr.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+          });
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5;
+        [[lSh, rSh], [lHp, rHp], [lHp, lKn], [lKn, lAn], [rHp, rKn], [rKn, rAn]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+
+        const avgShinPx = (Math.hypot(lKn.x - lAn.x, lKn.y - lAn.y) + Math.hypot(rKn.x - rAn.x, rKn.y - rAn.y)) / 2;
+        const pxToCm = avgShinPx > 10 ? (parseFloat(inputShinLength.value) || 40) / avgShinPx : 0;
+        const vals = [
+          ['leftKneeTrack', (lKn.x - lAn.x) * pxToCm],
+          ['rightKneeTrack', (rKn.x - rAn.x) * pxToCm],
+          ['hipTilt', Math.atan2(rHp.y - lHp.y, Math.abs(rHp.x - lHp.x)) * (180 / Math.PI)],
+          ['shoulderTilt', Math.atan2(rSh.y - lSh.y, Math.abs(rSh.x - lSh.x)) * (180 / Math.PI)]
+        ];
+        vals.forEach(([k, v]) => {
+          const st = frontStats[k]; st.current = v;
+          if (inRange) { if (v < st.min) st.min = v; if (v > st.max) st.max = v; st.sumAbs += Math.abs(v); st.count++; }
+        });
+        updateTableUI(); return;
       }
 
-      if ((!landmarks || landmarks.length === 0) && !(isManualEditMode && manualJointPoints)) return;
+      // 후면 분석 모드
+      if (facingSide === 'rear') {
+        const lSh = getPt('r_ls', landmarks[11], ox, oy, dw, dh), rSh = getPt('r_rs', landmarks[12], ox, oy, dw, dh);
+        const lHp = getPt('r_lh', landmarks[23], ox, oy, dw, dh), rHp = getPt('r_rh', landmarks[24], ox, oy, dw, dh);
+        const lKn = getPt('r_lk', landmarks[25], ox, oy, dw, dh), rKn = getPt('r_rk', landmarks[26], ox, oy, dw, dh);
+        const lAn = getPt('r_la', landmarks[27], ox, oy, dw, dh), rAn = getPt('r_ra', landmarks[28], ox, oy, dw, dh);
+        const hipC = { x: (lHp.x + rHp.x) / 2, y: (lHp.y + rHp.y) / 2 };
+        const shC = { x: (lSh.x + rSh.x) / 2, y: (lSh.y + rSh.y) / 2 };
+        const anCX = (lAn.x + rAn.x) / 2;
 
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(244,114,182,0.55)';
+        ctx.beginPath(); ctx.moveTo(anCX, oy); ctx.lineTo(anCX, oy + dh); ctx.stroke(); ctx.restore();
+
+        rearHipTrail.push({ x: hipC.x, y: hipC.y }); if (rearHipTrail.length > KNEE_TRAIL_MAX) rearHipTrail.shift();
+        if (showKneeTrail && rearHipTrail.length > 1) {
+          ctx.strokeStyle = 'rgba(244,114,182,0.9)'; ctx.lineWidth = 3; ctx.beginPath();
+          rearHipTrail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5;
+        [[lSh, rSh], [lHp, rHp], [hipC, shC], [lHp, lKn], [lKn, lAn], [rHp, rKn], [rKn, rAn]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+
+        const avgShinPx = (Math.hypot(lKn.x - lAn.x, lKn.y - lAn.y) + Math.hypot(rKn.x - rAn.x, rKn.y - rAn.y)) / 2;
+        const pxToCm = avgShinPx > 10 ? (parseFloat(inputShinLength.value) || 40) / avgShinPx : 0;
+        const vals = [
+          ['rearHipTilt', Math.atan2(rHp.y - lHp.y, Math.abs(rHp.x - lHp.x)) * (180 / Math.PI)],
+          ['rearHipSway', (hipC.x - anCX) * pxToCm],
+          ['rearSpineTilt', Math.atan2(shC.x - hipC.x, Math.abs(hipC.y - shC.y)) * (180 / Math.PI)],
+          ['rearShoulderTilt', Math.atan2(rSh.y - lSh.y, Math.abs(rSh.x - lSh.x)) * (180 / Math.PI)]
+        ];
+        vals.forEach(([k, v]) => {
+          const st = rearStats[k]; st.current = v;
+          if (inRange) { if (v < st.min) st.min = v; if (v > st.max) st.max = v; st.sumAbs += Math.abs(v); st.count++; }
+        });
+        updateTableUI(); return;
+      }
+
+      // 측면 모드 (좌/우)
       const isLeft = facingSide === 'left';
-      const idx = isLeft
-        ? { ear: 7, shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, foot: 31 }
-        : { ear: 8, shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28, foot: 32 };
+      const idx = isLeft ? { ear: 7, sh: 11, el: 13, wr: 15, hp: 23, kn: 25, an: 27, ft: 31 } : { ear: 8, sh: 12, el: 14, wr: 16, hp: 24, kn: 26, an: 28, ft: 32 };
+      const ear = getPt('ear', landmarks[idx.ear], ox, oy, dw, dh);
+      const sh = getPt('sh', landmarks[idx.sh], ox, oy, dw, dh);
+      const el = getPt('el', landmarks[idx.el], ox, oy, dw, dh);
+      const wr = getPt('wr', landmarks[idx.wr], ox, oy, dw, dh);
+      const hp = getPt('hp', landmarks[idx.hp], ox, oy, dw, dh);
+      const kn = getPt('kn', landmarks[idx.kn], ox, oy, dw, dh);
+      const an = getPt('an', landmarks[idx.an], ox, oy, dw, dh);
+      const ft = getPt('ft', landmarks[idx.ft], ox, oy, dw, dh);
 
-      const filterFlags = { locked: false, reason: '' };
-      let ear, shoulder, elbow, wrist, hip, knee, ankle, foot;
-      if (isManualEditMode && manualJointPoints) {
-        ({ ear, shoulder, elbow, wrist, hip, knee, ankle, foot } = manualJointPoints);
-      } else {
-        ear = getFilteredJointPoint('ear', landmarks[idx.ear], ox, oy, dw, dh, filterFlags);
-        shoulder = getFilteredJointPoint('shoulder', landmarks[idx.shoulder], ox, oy, dw, dh, filterFlags);
-        elbow = getFilteredJointPoint('elbow', landmarks[idx.elbow], ox, oy, dw, dh, filterFlags);
-        wrist = getFilteredJointPoint('wrist', landmarks[idx.wrist], ox, oy, dw, dh, filterFlags);
-        hip = getFilteredJointPoint('hip', landmarks[idx.hip], ox, oy, dw, dh, filterFlags);
-        knee = getFilteredJointPoint('knee', landmarks[idx.knee], ox, oy, dw, dh, filterFlags);
-        ankle = getFilteredJointPoint('ankle', landmarks[idx.ankle], ox, oy, dw, dh, filterFlags);
-        foot = getFilteredJointPoint('foot', landmarks[idx.foot], ox, oy, dw, dh, filterFlags);
-        manualJointPoints = { ear, shoulder, elbow, wrist, hip, knee, ankle, foot };
-      }
+      recordAngle('neck', calcAngle(ear, sh, hp), inRange);
+      recordAngle('torso', Math.atan2(Math.abs(sh.y - hp.y), Math.abs(sh.x - hp.x)) * (180 / Math.PI), inRange);
+      recordAngle('elbow', calcAngle(sh, el, wr), inRange);
+      recordAngle('hip', calcAngle(sh, hp, kn), inRange);
+      recordAngle('knee', calcAngle(hp, kn, an), inRange);
+      recordAngle('ankle', calcAngle(kn, an, ft), inRange);
 
-      const neckAng = calcAngle(ear, shoulder, hip);
-      const torsoAng = calcTorsoAngle(shoulder, hip);
-      const elbowAng = calcAngle(shoulder, elbow, wrist);
-      const hipAng = calcAngle(shoulder, hip, knee);
-      const kneeAng = calcAngle(hip, knee, ankle);
-      const ankleAng = calcAngle(knee, ankle, foot);
-
-      if (updateAngleValue('neck', neckAng, inRange)) { filterFlags.locked = true; filterFlags.reason = '각도 급변 차단'; }
-      if (updateAngleValue('torso', torsoAng, inRange)) { filterFlags.locked = true; filterFlags.reason = '각도 급변 차단'; }
-      if (updateAngleValue('elbow', elbowAng, inRange)) { filterFlags.locked = true; filterFlags.reason = '각도 급변 차단'; }
-      if (updateAngleValue('hip', hipAng, inRange)) { filterFlags.locked = true; filterFlags.reason = '각도 급변 차단'; }
-      if (updateAngleValue('knee', kneeAng, inRange)) { filterFlags.locked = true; filterFlags.reason = '각도 급변 차단'; }
-      if (updateAngleValue('ankle', ankleAng, inRange)) { filterFlags.locked = true; filterFlags.reason = '각도 급변 차단'; }
-
-      if (filterFlags.locked) {
-        correctedFrameCount++;
-        if (filterStatsLabel) filterStatsLabel.textContent = `보정 ${correctedFrameCount}회`;
-        lockBadgeText.textContent = filterFlags.reason;
-        lockBadge.classList.remove('hidden');
-      } else {
-        lockBadge.classList.add('hidden');
-      }
-
-      const bones = [
-        [ear, shoulder], [shoulder, elbow], [elbow, wrist],
-        [shoulder, hip], [hip, knee], [knee, ankle], [ankle, foot]
-      ];
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      bones.forEach(([a, b]) => {
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      });
-
-      const joints = [
-        { pt: ear, color: '#f472b6' }, { pt: shoulder, color: '#38bdf8' },
-        { pt: elbow, color: '#fbbf24' }, { pt: wrist, color: '#e2e8f0' },
-        { pt: hip, color: '#a78bfa' }, { pt: knee, color: '#34d399' },
-        { pt: ankle, color: '#fb923c' }, { pt: foot, color: '#e2e8f0' }
-      ];
-      joints.forEach(({ pt, color }) => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, isManualEditMode ? 6.5 : 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+      [[ear, sh], [sh, el], [el, wr], [sh, hp], [hp, kn], [kn, an], [an, ft]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
+      [[ear, '#f472b6'], [sh, '#38bdf8'], [el, '#fbbf24'], [hp, '#a78bfa'], [kn, '#34d399'], [an, '#fb923c']].forEach(([pt, col]) => {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); ctx.fill();
       });
 
       if (showAngleLabels) {
-        drawAngleLabel(`${angleStats.neck.current.toFixed(0)}°`, shoulder.x + (isLeft ? 28 : -28), shoulder.y - 24, getStatusHexColor('neck', angleStats.neck.current) || '#f472b6');
-        drawAngleLabel(`상체 ${angleStats.torso.current.toFixed(0)}°`, (shoulder.x + hip.x) / 2, (shoulder.y + hip.y) / 2 - 18, getStatusHexColor('torso', angleStats.torso.current) || '#38bdf8');
-        drawAngleLabel(`${angleStats.elbow.current.toFixed(0)}°`, elbow.x, elbow.y - 22, getStatusHexColor('elbow', angleStats.elbow.current) || '#fbbf24');
-        drawAngleLabel(`${angleStats.hip.current.toFixed(0)}°`, hip.x + (isLeft ? 28 : -28), hip.y, getStatusHexColor('hip', angleStats.hip.current) || '#a78bfa');
-        drawAngleLabel(`${angleStats.knee.current.toFixed(0)}°`, knee.x + (isLeft ? -28 : 28), knee.y - 10, getStatusHexColor('knee', angleStats.knee.current) || '#34d399');
-        drawAngleLabel(`${angleStats.ankle.current.toFixed(0)}°`, ankle.x + (isLeft ? 24 : -24), ankle.y + 18, getStatusHexColor('ankle', angleStats.ankle.current) || '#fb923c');
+        drawLabel(`${angleStats.knee.current.toFixed(0)}°`, kn.x + (isLeft ? -26 : 26), kn.y - 8, '#34d399');
+        drawLabel(`${angleStats.hip.current.toFixed(0)}°`, hp.x + (isLeft ? 26 : -26), hp.y, '#a78bfa');
+        drawLabel(`상체 ${angleStats.torso.current.toFixed(0)}°`, (sh.x + hp.x) / 2, (sh.y + hp.y) / 2 - 14, '#38bdf8');
       }
 
       if (showKneeTrail) {
-        if (!videoEl.paused || kneeTrailPoints.length === 0) {
-          kneeTrailPoints.push({ x: knee.x, y: knee.y });
-          if (kneeTrailPoints.length > KNEE_TRAIL_MAX) kneeTrailPoints.shift();
-        }
+        kneeTrailPoints.push({ x: kn.x, y: kn.y }); if (kneeTrailPoints.length > KNEE_TRAIL_MAX) kneeTrailPoints.shift();
         if (kneeTrailPoints.length > 1) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
-          ctx.lineWidth = 2.5;
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          kneeTrailPoints.forEach((p, idx) => {
-            if (idx === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
-          });
-          ctx.stroke();
-          ctx.restore();
+          ctx.strokeStyle = 'rgba(52,211,153,0.6)'; ctx.lineWidth = 2.5; ctx.beginPath();
+          kneeTrailPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
         }
       }
 
-      if (!isManualEditMode || !videoEl.paused) {
-        angleHistory.knee.push(angleStats.knee.current);
-        angleHistory.hip.push(angleStats.hip.current);
-        angleHistory.ankle.push(angleStats.ankle.current);
-        if (angleHistory.knee.length > CHART_MAX_POINTS) angleHistory.knee.shift();
-        if (angleHistory.hip.length > CHART_MAX_POINTS) angleHistory.hip.shift();
-        if (angleHistory.ankle.length > CHART_MAX_POINTS) angleHistory.ankle.shift();
-      }
+      angleHistory.knee.push(angleStats.knee.current);
+      angleHistory.hip.push(angleStats.hip.current);
+      angleHistory.ankle.push(angleStats.ankle.current);
+      if (angleHistory.knee.length > CHART_MAX_POINTS) { angleHistory.knee.shift(); angleHistory.hip.shift(); angleHistory.ankle.shift(); }
       drawAngleChart();
 
-      if (bbPx) {
-        let pxToCm = 0;
-        if (calibratedPxToCm !== null) {
-          pxToCm = calibratedPxToCm;
-        } else {
-          const shinLenPx = Math.hypot(knee.x - ankle.x, knee.y - ankle.y);
-          const shinLenCm = Math.max(25, Math.min(60, parseFloat(inputShinLength?.value) || 40));
-          pxToCm = shinLenPx > 10 ? shinLenCm / shinLenPx : 0;
-        }
-
-        let pedalRefPt = { x: (ankle.x + foot.x) / 2, y: (ankle.y + foot.y) / 2 };
-        if (calibratedCrankRadiusNorm !== null) {
-          const crankRadiusPx = calibratedCrankRadiusNorm * dw;
-          const dirX = foot.x - bbPx.x;
-          const dirY = foot.y - bbPx.y;
-          const dirLen = Math.hypot(dirX, dirY);
-          if (dirLen > 5) {
-            pedalRefPt = {
-              x: bbPx.x + (dirX / dirLen) * crankRadiusPx,
-              y: bbPx.y + (dirY / dirLen) * crankRadiusPx
-            };
-            ctx.save();
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(bbPx.x, bbPx.y);
-            ctx.lineTo(pedalRefPt.x, pedalRefPt.y);
-            ctx.stroke();
-            ctx.fillStyle = '#38bdf8';
-            ctx.beginPath();
-            ctx.arc(pedalRefPt.x, pedalRefPt.y, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        const kneeToPedalDxPx = isLeft ? (pedalRefPt.x - knee.x) : (knee.x - pedalRefPt.x);
-        const kneeToPedalCm = kneeToPedalDxPx * pxToCm;
-        const pedalDirText = kneeToPedalCm >= 0 ? '페달보다 앞 (+)' : '페달보다 뒤 (-)';
-
-        bbCurrentOffset.textContent = `${kneeToPedalCm >= 0 ? '+' : ''}${kneeToPedalCm.toFixed(1)} cm`;
-        bbCurrentDir.textContent = pedalDirText;
-
-        ctx.save();
-        ctx.strokeStyle = kneeToPedalCm >= 0 ? '#38bdf8' : '#fbbf24';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(pedalRefPt.x, knee.y);
-        ctx.lineTo(knee.x, knee.y);
-        ctx.stroke();
-        if (showAngleLabels) {
-          drawAngleLabel(`${kneeToPedalCm >= 0 ? '앞+' : '뒤'}${kneeToPedalCm.toFixed(1)}cm`, (pedalRefPt.x + knee.x) / 2, knee.y - 16, kneeToPedalCm >= 0 ? '#38bdf8' : '#fbbf24');
-        }
-        ctx.restore();
-
-        if (inRange) {
-          if (kneeToPedalCm > maxForwardKneeOffsetCm) {
-            maxForwardKneeOffsetCm = kneeToPedalCm;
-            maxForwardKneeDirText = kneeToPedalCm >= 0 ? '페달보다 앞 (+)' : '페달보다 뒤 (-)';
-            bbMaxOffset.textContent = `${kneeToPedalCm >= 0 ? '+' : ''}${kneeToPedalCm.toFixed(1)} cm`;
-            bbMaxDir.textContent = maxForwardKneeDirText;
-          }
-
-          // 크랭크 9시 (전방 수평 순간) 감지: 페달 기준점이 BB보다 앞쪽이고 y차이가 작을 때 (±18°, 모바일 저프레임 대응)
-          const footRefX = pedalRefPt.x;
-          const footRefY = pedalRefPt.y;
-          const footForwardPx = isLeft ? (bbPx.x - footRefX) : (footRefX - bbPx.x);
-          const footVertDiffPx = Math.abs(footRefY - bbPx.y);
-          if (footForwardPx > 10) {
-            const crankAngleDeg = Math.abs((Math.atan2(footVertDiffPx, footForwardPx) * 180) / Math.PI);
-            const nowSec = inputMode === 'camera' ? (performance.now() / 1000) : videoEl.currentTime;
-            if (crankAngleDeg <= 18 && (nowSec - lastCrank9CaptureTime) > 0.35) {
-              lastCrank9CaptureTime = nowSec;
-              pedalCrank9SamplesCm.push(kneeToPedalCm);
-              const avgPedal = pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length;
-              if (pedalCrank9Offset) pedalCrank9Offset.textContent = `${avgPedal >= 0 ? '+' : ''}${avgPedal.toFixed(1)} cm`;
-              if (pedalCrank9Dir) pedalCrank9Dir.textContent = `최근 ${kneeToPedalCm >= 0 ? '+' : ''}${kneeToPedalCm.toFixed(1)}cm (${avgPedal >= 0 ? '앞' : '뒤'})`;
-              if (pedalCrank9Count) pedalCrank9Count.textContent = `감지 ${pedalCrank9SamplesCm.length}회`;
-            }
-          }
+      if (bbPointNorm) {
+        const bbPx = { x: ox + bbPointNorm.x * dw, y: oy + bbPointNorm.y * dh };
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(244,63,94,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bbPx.x, oy); ctx.lineTo(bbPx.x, oy + dh); ctx.stroke(); ctx.restore();
+        const pxToCm = calibratedPxToCm || ((parseFloat(inputShinLength.value) || 40) / Math.max(10, Math.hypot(kn.x - an.x, kn.y - an.y)));
+        const pedalRef = { x: (an.x + ft.x) / 2, y: (an.y + ft.y) / 2 };
+        const kopsCm = (isLeft ? (pedalRef.x - kn.x) : (kn.x - pedalRef.x)) * pxToCm;
+        bbCurrentOffset.textContent = `${kopsCm >= 0 ? '+' : ''}${kopsCm.toFixed(1)} cm`;
+        bbCurrentDir.textContent = kopsCm >= 0 ? '페달보다 앞 (+)' : '페달보다 뒤 (-)';
+        const fwdPx = isLeft ? (bbPx.x - pedalRef.x) : (pedalRef.x - bbPx.x);
+        if (inRange && fwdPx > 15 && Math.abs(Math.atan2(Math.abs(pedalRef.y - bbPx.y), fwdPx) * (180 / Math.PI)) <= 10 && videoEl.currentTime - lastCrank9CaptureTime > 0.35) {
+          lastCrank9CaptureTime = videoEl.currentTime;
+          pedalCrank9SamplesCm.push(kopsCm);
+          const avg = pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length;
+          pedalCrank9Offset.textContent = `${avg >= 0 ? '+' : ''}${avg.toFixed(1)} cm`;
+          pedalCrank9Count.textContent = `감지 ${pedalCrank9SamplesCm.length}회`;
         }
       }
-
       updateTableUI();
     }
 
-    let lastPoseTimestamp = 0;
+    // 피팅 추천 & 페달링 효율 모달
+    function buildAdviceHTML() {
+      if (facingSide === 'front') {
+        const lRng = frontStats.leftKneeTrack.min !== Infinity ? frontStats.leftKneeTrack.max - frontStats.leftKneeTrack.min : 0;
+        const rRng = frontStats.rightKneeTrack.min !== Infinity ? frontStats.rightKneeTrack.max - frontStats.rightKneeTrack.min : 0;
+        return `<div class="p-3.5 rounded-xl border border-sky-500/40 bg-sky-950/25"><b>전면 무릎 트래킹:</b> 왼무릎 흔들림 ${lRng.toFixed(1)}cm / 오른무릎 흔들림 ${rRng.toFixed(1)}cm (권장 ≤ 1.5cm). 흔들림이 크면 클릿 좌우 위치, Q팩터(스페이서), 인솔을 점검하세요.</div>`;
+      }
+      if (facingSide === 'rear') {
+        const hRng = rearStats.rearHipTilt.min !== Infinity ? rearStats.rearHipTilt.max - rearStats.rearHipTilt.min : 0;
+        const sAvg = rearStats.rearSpineTilt.count > 0 ? rearStats.rearSpineTilt.sumAbs / rearStats.rearSpineTilt.count : 0;
+        return `<div class="p-3.5 rounded-xl border border-pink-500/40 bg-pink-950/25"><b>후면 골반/척추 분석:</b> 골반 시소 변화폭 ${hRng.toFixed(1)}° (권장 ≤ 4.0°), 척추 평균 기울기 ${sAvg.toFixed(1)}° (권장 ≤ 3.0°). 골반이 크게 흔들리면 안장을 3~5mm 낮춰보세요.</div>`;
+      }
+      const r = FIT_PRESETS[currentPresetKey].ranges;
+      const kn = angleStats.knee.countMax > 0 ? angleStats.knee.sumMax / angleStats.knee.countMax : (angleStats.knee.max !== -Infinity ? angleStats.knee.max : null);
+      const hp = angleStats.hip.countMin > 0 ? angleStats.hip.sumMin / angleStats.hip.countMin : (angleStats.hip.min !== Infinity ? angleStats.hip.min : null);
+      const tr = angleStats.torso.current;
+      const items = [];
+      if (kn !== null) items.push(`<div class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/25"><b>무릎(최대):</b> ${kn.toFixed(1)}° (권장 ${r.kneeMax[0]}~${r.kneeMax[1]}°) — ${kn < r.kneeMax[0] ? '안장이 낮습니다. 높여보세요.' : kn > r.kneeMax[1] ? '안장이 높습니다. 낮춰보세요.' : '적정 범위입니다.'}</div>`);
+      if (hp !== null) items.push(`<div class="p-3 rounded-xl border border-violet-500/40 bg-violet-950/25"><b>고관절(최소):</b> ${hp.toFixed(1)}° (권장 ${r.hipMin[0]}~${r.hipMin[1]}°) — ${hp < r.hipMin[0] ? '상사점에서 접힙니다. 핸들바 높이 또는 안장 전진을 검토하세요.' : '여유가 좋습니다.'}</div>`);
+      if (tr !== null) items.push(`<div class="p-3 rounded-xl border border-sky-500/40 bg-sky-950/25"><b>상체 각도:</b> ${tr.toFixed(1)}° (권장 ${r.torso[0]}~${r.torso[1]}°)</div>`);
+      return items.length ? items.join('') : '<div class="p-4 text-center text-slate-400">영상을 재생해 각도를 먼저 측정해 주세요.</div>';
+    }
 
-    function detectSingleCurrentFrame() {
-      if (!poseLandmarker || !videoEl.src || videoEl.readyState < 2) return;
+    btnOpenFitAdvice.addEventListener('click', () => {
+      advicePresetBadge.textContent = FIT_PRESETS[currentPresetKey].label;
+      fitAdviceBody.innerHTML = buildAdviceHTML();
+      fitAdviceModal.classList.remove('hidden');
+    });
+    [btnCloseFitAdvice, btnCloseFitAdviceBottom].forEach(b => b.addEventListener('click', () => fitAdviceModal.classList.add('hidden')));
+
+    btnOpenPedalEfficiency.addEventListener('click', () => {
+      let score = 88;
+      if (facingSide === 'rear' && rearStats.rearHipTilt.min !== Infinity && (rearStats.rearHipTilt.max - rearStats.rearHipTilt.min) > 5) score = 68;
+      if (facingSide === 'front' && frontStats.leftKneeTrack.min !== Infinity && (frontStats.leftKneeTrack.max - frontStats.leftKneeTrack.min) > 2.0) score = 72;
+      pedalScoreBadge.textContent = `${score}점 · ${score >= 85 ? '우수' : '보완 필요'}`;
+      pedalBody.innerHTML = buildAdviceHTML();
+      pedalModal.classList.remove('hidden');
+    });
+    [btnClosePedal, btnClosePedalBottom].forEach(b => b.addEventListener('click', () => pedalModal.classList.add('hidden')));
+
+    // 방향/모드 버튼
+    function setDir(side, activeBtn, text, bg) {
+      facingSide = side;
+      [btnDirLeft, btnDirRight, btnDirFront, btnDirRear].forEach(b => { b.className = 'px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition'; });
+      activeBtn.className = `px-2.5 py-1.5 rounded-lg ${bg} text-white transition`;
+      sideLockBadge.textContent = text;
+      resetStats();
+      detectSingle();
+    }
+    btnDirLeft.addEventListener('click', () => setDir('left', btnDirLeft, 'LOCKED: L (왼다리)', 'bg-emerald-600'));
+    btnDirRight.addEventListener('click', () => setDir('right', btnDirRight, 'LOCKED: R (오른다리)', 'bg-emerald-600'));
+    btnDirFront.addEventListener('click', () => setDir('front', btnDirFront, 'MODE: FRONT (전면)', 'bg-sky-600'));
+    btnDirRear.addEventListener('click', () => setDir('rear', btnDirRear, 'MODE: REAR (후면)', 'bg-pink-600'));
+
+    // MediaPipe 로드
+    async function initPose() {
       try {
-        const now = Math.max(performance.now(), lastPoseTimestamp + 1);
-        lastPoseTimestamp = now;
-        const result = poseLandmarker.detectForVideo(videoEl, now);
-        if (result && result.landmarks && result.landmarks.length > 0) {
-          renderPose(result.landmarks[0]);
-        } else {
-          renderPose(null);
-        }
-      } catch (e) {}
-    }
-
-    function processVideoFrame() {
-      if (inputMode === 'video' && (videoEl.paused || videoEl.ended)) {
-        isDetecting = false;
-        return;
-      }
-      if (inputMode === 'camera' && !cameraStream) {
-        isDetecting = false;
-        return;
-      }
-      if (inputMode === 'video' && toggleLoopRange?.checked && rangeStartSec !== null && rangeEndSec !== null && videoEl.currentTime >= rangeEndSec) {
-        videoEl.currentTime = rangeStartSec;
-      }
-      isDetecting = true;
-      if (poseLandmarker && videoEl.readyState >= 2) {
-        try {
-          if (inputMode === 'camera' || videoEl.currentTime !== lastVideoTime) {
-            lastVideoTime = videoEl.currentTime;
-            const now = Math.max(performance.now(), lastPoseTimestamp + 1);
-            lastPoseTimestamp = now;
-            const result = poseLandmarker.detectForVideo(videoEl, now);
-            renderPose(result?.landmarks?.[0] || null);
-          }
-        } catch (err) {
-          // 모바일 프레임 분석 중 일시 오류로 루프가 중단되지 않도록 방지
-        }
-      }
-      if (inputMode === 'video') {
-        timelineSlider.value = videoEl.currentTime;
-        currentTimeLabel.textContent = `${videoEl.currentTime.toFixed(1)}s`;
-      } else {
-        if (isLiveRecording) {
-          const elapsed = (performance.now() - liveRecordStartMs) / 1000;
-          currentTimeLabel.textContent = `${elapsed.toFixed(1)}s`;
-          if (elapsed < LIVE_MIN_DURATION_SEC) {
-            const remain = Math.ceil(LIVE_MIN_DURATION_SEC - elapsed);
-            if (liveRecordStatus) liveRecordStatus.textContent = `● 측정 중 ${elapsed.toFixed(1)}s / 최소 15s`;
-            if (btnLiveStop) {
-              btnLiveStop.disabled = true;
-              btnLiveStop.textContent = `■ 종료 (${remain}s 후 가능)`;
-            }
-          } else {
-            if (liveRecordStatus) liveRecordStatus.textContent = `● 측정 중 ${elapsed.toFixed(1)}s (종료 가능)`;
-            if (btnLiveStop) {
-              btnLiveStop.disabled = false;
-              btnLiveStop.textContent = '■ 분석 종료 (피팅 추천)';
-            }
-          }
-        } else {
-          currentTimeLabel.textContent = 'LIVE';
-        }
-      }
-      animationFrameId = requestAnimationFrame(processVideoFrame);
-    }
-
-    function stopCameraStream() {
-      isLiveRecording = false;
-      liveRecordControls?.classList.add('hidden');
-      if (btnLiveStart) btnLiveStart.classList.remove('hidden');
-      if (btnLiveStop) btnLiveStop.classList.add('hidden');
-      if (btnLiveRestart) btnLiveRestart.classList.add('hidden');
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
-      }
-      videoEl.srcObject = null;
-      videoEl.style.transform = '';
-      overlayCanvas.style.transform = '';
-      ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-      isCameraMirrored = false;
-      if (btnToggleCameraMirror) {
-        btnToggleCameraMirror.textContent = '좌우 반전 OFF';
-        btnToggleCameraMirror.classList.add('hidden');
-      }
-      btnStopCamera?.classList.add('hidden');
-      isDetecting = false;
-      cancelAnimationFrame(animationFrameId);
-    }
-
-    async function startCameraAnalysis() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('이 브라우저에서는 카메라 접근을 지원하지 않습니다.');
-        return;
-      }
-      try {
-        stopCameraStream();
-        inputMode = 'camera';
-        updateModeButtonsUI();
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
+        const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+        poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate: 'GPU' },
+          runningMode: 'VIDEO', numPoses: 1
         });
-        cameraStream = stream;
-        videoEl.src = '';
-        videoEl.srcObject = stream;
-        videoEl.classList.remove('hidden');
-        overlayCanvas.classList.remove('hidden');
-        uploadPrompt.classList.add('hidden');
-        sideLockBadge.classList.remove('hidden');
-        sideLockBadge.textContent = facingSide === 'left' ? 'LIVE · L (왼다리)' : 'LIVE · R (오른다리)';
-
-        btnToggleCameraMirror?.classList.remove('hidden');
-        btnStopCamera?.classList.remove('hidden');
-        liveRecordControls?.classList.remove('hidden');
-        if (liveRecordStatus) liveRecordStatus.textContent = '대기 중 (최소 15초)';
-        btnLiveStart?.classList.remove('hidden');
-        btnLiveStop?.classList.add('hidden');
-        btnLiveRestart?.classList.add('hidden');
-        rangeControlBar?.classList.add('hidden');
-        btnPlayPause.disabled = true;
-        btnPrevFrame.disabled = true;
-        btnNextFrame.disabled = true;
-        if (btnSetBB) btnSetBB.disabled = false;
-        if (btnSetCrankScale) btnSetCrankScale.disabled = false;
-        if (btnToggleManualEdit) btnToggleManualEdit.disabled = true;
-        if (btnSavePng) btnSavePng.disabled = false;
-        durationLabel.textContent = 'LIVE';
-        currentTimeLabel.textContent = 'LIVE';
-
-        await videoEl.play();
-        syncCanvasSize();
-        resetStats();
-        showToast('실시간 카메라 분석이 시작되었습니다.');
-        if (!isDetecting) processVideoFrame();
-      } catch (err) {
-        showToast('카메라 권한이 거부되었거나 장치를 찾을 수 없습니다.');
-        inputMode = 'video';
-        updateModeButtonsUI();
+        modelStatus.className = 'flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        modelStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>AI 분석 준비 완료</span>';
+      } catch (e) {
+        modelStatus.innerHTML = '<span>AI 모델 로드 실패</span>';
       }
     }
+    initPose();
 
-    function updateModeButtonsUI() {
-      if (inputMode === 'camera') {
-        btnModeCamera?.classList.add('bg-sky-600', 'text-white');
-        btnModeCamera?.classList.remove('text-slate-300', 'hover:text-white');
-        btnModeVideo?.classList.remove('bg-sky-600', 'text-white');
-        btnModeVideo?.classList.add('text-slate-300', 'hover:text-white');
-        rangeControlBar?.classList.add('hidden');
-      } else {
-        btnModeVideo?.classList.add('bg-sky-600', 'text-white');
-        btnModeVideo?.classList.remove('text-slate-300', 'hover:text-white');
-        btnModeCamera?.classList.remove('bg-sky-600', 'text-white');
-        btnModeCamera?.classList.add('text-slate-300', 'hover:text-white');
-        rangeControlBar?.classList.remove('hidden');
-      }
+    function syncCanvas() {
+      const r = dropZone.getBoundingClientRect();
+      overlayCanvas.width = r.width; overlayCanvas.height = r.height;
+    }
+    window.addEventListener('resize', () => { syncCanvas(); detectSingle(); });
+
+    function detectSingle() {
+      if (!poseLandmarker || videoEl.readyState < 2) return;
+      try { const res = poseLandmarker.detectForVideo(videoEl, performance.now()); renderPose(res?.landmarks?.[0] || null); } catch (e) {}
     }
 
-    btnModeVideo?.addEventListener('click', () => {
-      if (inputMode === 'video') return;
-      stopCameraStream();
-      inputMode = 'video';
-      updateModeButtonsUI();
-      videoEl.classList.add('hidden');
-      overlayCanvas.classList.add('hidden');
-      uploadPrompt.classList.remove('hidden');
-      durationLabel.textContent = '0.0s';
-      currentTimeLabel.textContent = '0.0s';
-      resetStats();
-      showToast('영상 분석 모드로 전환되었습니다.');
-    });
-
-    btnModeCamera?.addEventListener('click', () => {
-      startCameraAnalysis();
-    });
-
-    btnStartCameraQuick?.addEventListener('click', () => {
-      startCameraAnalysis();
-    });
-
-    btnStopCamera?.addEventListener('click', () => {
-      stopCameraStream();
-      inputMode = 'video';
-      updateModeButtonsUI();
-      videoEl.classList.add('hidden');
-      overlayCanvas.classList.add('hidden');
-      uploadPrompt.classList.remove('hidden');
-      showToast('카메라가 중지되었습니다.');
-    });
-
-    btnToggleCameraMirror?.addEventListener('click', () => {
-      isCameraMirrored = !isCameraMirrored;
-      applyZoomTransform();
-      btnToggleCameraMirror.textContent = isCameraMirrored ? '좌우 반전 ON' : '좌우 반전 OFF';
-    });
-
-    btnLiveStart?.addEventListener('click', () => {
-      resetStats();
-      isLiveRecording = true;
-      liveRecordStartMs = performance.now();
-      btnLiveStart.classList.add('hidden');
-      btnLiveRestart?.classList.add('hidden');
-      if (btnLiveStop) {
-        btnLiveStop.classList.remove('hidden');
-        btnLiveStop.disabled = true;
-        btnLiveStop.textContent = '■ 종료 (15s 후 가능)';
+    function loop() {
+      if (inputMode === 'video' && (videoEl.paused || videoEl.ended)) { isDetecting = false; return; }
+      if (inputMode === 'video' && toggleLoopRange.checked && rangeStartSec !== null && rangeEndSec !== null && videoEl.currentTime >= rangeEndSec) videoEl.currentTime = rangeStartSec;
+      isDetecting = true;
+      if (poseLandmarker && videoEl.readyState >= 2 && (inputMode === 'camera' || videoEl.currentTime !== lastVideoTime)) {
+        lastVideoTime = videoEl.currentTime;
+        const res = poseLandmarker.detectForVideo(videoEl, performance.now());
+        renderPose(res?.landmarks?.[0] || null);
       }
-      if (liveRecordStatus) liveRecordStatus.textContent = '● 측정 중 0.0s / 최소 15s';
-      showToast('라이브 분석이 시작되었습니다. 최소 15초 이상 페달링해 주세요.');
-    });
+      if (inputMode === 'video') { timelineSlider.value = videoEl.currentTime; currentTimeLabel.textContent = `${videoEl.currentTime.toFixed(1)}s`; }
+      animationFrameId = requestAnimationFrame(loop);
+    }
 
-    btnLiveStop?.addEventListener('click', () => {
-      if (!isLiveRecording) return;
-      const elapsed = (performance.now() - liveRecordStartMs) / 1000;
-      if (elapsed < LIVE_MIN_DURATION_SEC) {
-        showToast(`최소 15초 이상 측정해야 합니다. (현재 ${elapsed.toFixed(1)}초)`);
-        return;
-      }
-      isLiveRecording = false;
-      // 카메라 종료 및 캔버스 각도 표시 지우기 (측정 통계는 유지)
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
-      }
-      videoEl.srcObject = null;
-      isDetecting = false;
-      cancelAnimationFrame(animationFrameId);
-      ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-      lockBadge.classList.add('hidden');
-      rangeOutBadge.classList.add('hidden');
-
-      btnLiveStop.classList.add('hidden');
-      btnLiveStart?.classList.add('hidden');
-      btnLiveRestart?.classList.remove('hidden');
-      btnToggleCameraMirror?.classList.add('hidden');
-      btnStopCamera?.classList.add('hidden');
-      if (liveRecordStatus) liveRecordStatus.textContent = `분석 완료 (${elapsed.toFixed(1)}s) · 카메라 꺼짐`;
-      showToast(`${elapsed.toFixed(1)}초 라이브 분석이 완료되어 카메라를 종료했습니다.`);
-    });
-
-    btnLiveRestart?.addEventListener('click', () => {
-      startCameraAnalysis();
-    });
-
-    // 파일 로드 처리
-    function loadVideoFile(file) {
+    function loadVideo(file) {
       if (!file) return;
-      stopCameraStream();
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
       inputMode = 'video';
-      updateModeButtonsUI();
-      const url = URL.createObjectURL(file);
-      videoEl.src = url;
-      videoEl.classList.remove('hidden');
-      overlayCanvas.classList.remove('hidden');
-      uploadPrompt.classList.add('hidden');
+      videoEl.srcObject = null;
+      videoEl.src = URL.createObjectURL(file);
+      videoEl.classList.remove('hidden'); overlayCanvas.classList.remove('hidden'); uploadPrompt.classList.add('hidden');
       sideLockBadge.classList.remove('hidden');
-      sideLockBadge.textContent = facingSide === 'left' ? 'LOCKED: L (왼다리)' : 'LOCKED: R (오른다리)';
-
-      btnPlayPause.disabled = false;
-      btnPrevFrame.disabled = false;
-      btnNextFrame.disabled = false;
-      if (btnSetBB) btnSetBB.disabled = false;
-      if (btnSetCrankScale) btnSetCrankScale.disabled = false;
-      if (btnToggleManualEdit) btnToggleManualEdit.disabled = false;
-      if (btnSavePng) btnSavePng.disabled = false;
-
+      [btnPlayPause, btnPrevFrame, btnNextFrame, btnSetBB, btnSetCrankScale, btnSavePng].forEach(b => b.disabled = false);
       resetStats();
       showToast(`영상 로드됨: ${file.name}`);
     }
-
-    videoInput?.addEventListener('change', e => loadVideoFile(e.target.files[0]));
-    videoInputSecondary?.addEventListener('change', e => loadVideoFile(e.target.files[0]));
-
-    dropZone.addEventListener('dragover', e => {
-      e.preventDefault();
-      dropZone.classList.add('border-emerald-500');
-    });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-emerald-500'));
-    dropZone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropZone.classList.remove('border-emerald-500');
-      const file = e.dataTransfer.files[0];
-      if (file && file.type.startsWith('video/')) loadVideoFile(file);
-    });
+    videoInput.addEventListener('change', e => loadVideo(e.target.files[0]));
+    videoInputSecondary.addEventListener('change', e => loadVideo(e.target.files[0]));
+    dropZone.addEventListener('dragover', e => e.preventDefault());
+    dropZone.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f?.type.startsWith('video/')) loadVideo(f); });
 
     videoEl.addEventListener('loadedmetadata', () => {
-      syncCanvasSize();
-      if (isFinite(videoEl.duration) && videoEl.duration > 0) {
-        timelineSlider.max = videoEl.duration;
-        durationLabel.textContent = `${videoEl.duration.toFixed(1)}s`;
-      } else {
-        durationLabel.textContent = inputMode === 'camera' ? 'LIVE' : '0.0s';
-      }
-      videoEl.playbackRate = parseFloat(speedSelect.value);
-      updateRangeHighlightBar();
-      setTimeout(() => detectSingleCurrentFrame(), 120);
+      syncCanvas(); timelineSlider.max = videoEl.duration; durationLabel.textContent = `${videoEl.duration.toFixed(1)}s`;
+      videoEl.playbackRate = parseFloat(speedSelect.value); setTimeout(detectSingle, 120);
     });
+    videoEl.addEventListener('play', () => { playPauseIcon.textContent = '⏸'; playPauseText.textContent = '일시정지'; if (!isDetecting) loop(); });
+    videoEl.addEventListener('pause', () => { playPauseIcon.textContent = '▶'; playPauseText.textContent = '재생'; cancelAnimationFrame(animationFrameId); isDetecting = false; });
+    btnPlayPause.addEventListener('click', () => videoEl.paused ? videoEl.play() : videoEl.pause());
+    btnPrevFrame.addEventListener('click', () => { videoEl.pause(); videoEl.currentTime = Math.max(0, videoEl.currentTime - 1 / 30); setTimeout(detectSingle, 60); });
+    btnNextFrame.addEventListener('click', () => { videoEl.pause(); videoEl.currentTime = Math.min(videoEl.duration || 0, videoEl.currentTime + 1 / 30); setTimeout(detectSingle, 60); });
+    speedSelect.addEventListener('change', () => { videoEl.playbackRate = parseFloat(speedSelect.value); });
+    timelineSlider.addEventListener('input', () => { videoEl.currentTime = parseFloat(timelineSlider.value); currentTimeLabel.textContent = `${videoEl.currentTime.toFixed(1)}s`; detectSingle(); });
 
-    videoEl.addEventListener('play', () => {
-      playPauseIcon.textContent = '⏸';
-      playPauseText.textContent = '일시정지';
-      if (!isDetecting) processVideoFrame();
-    });
+    btnToggleKneeTrail.addEventListener('click', () => { showKneeTrail = !showKneeTrail; btnToggleKneeTrail.textContent = showKneeTrail ? '궤적 ON' : '궤적 OFF'; if (!showKneeTrail) { kneeTrailPoints = []; frontLeftTrail = []; frontRightTrail = []; rearHipTrail = []; } detectSingle(); });
+    btnToggleLabels.addEventListener('click', () => { showAngleLabels = !showAngleLabels; btnToggleLabels.textContent = showAngleLabels ? '라벨 ON' : '라벨 OFF'; detectSingle(); });
+    btnResetStats.addEventListener('click', () => { resetStats(); showToast('초기화되었습니다.'); });
 
-    videoEl.addEventListener('pause', () => {
-      playPauseIcon.textContent = '▶';
-      playPauseText.textContent = '재생';
-      cancelAnimationFrame(animationFrameId);
-      isDetecting = false;
-    });
-
-    videoEl.addEventListener('ended', () => {
-      playPauseIcon.textContent = '▶';
-      playPauseText.textContent = '재생';
-      isDetecting = false;
-    });
-
-    btnPlayPause.addEventListener('click', () => {
-      if (videoEl.paused) videoEl.play();
-      else videoEl.pause();
-    });
-
-    function stepFrame(direction) {
-      if (!videoEl.src) return;
-      videoEl.pause();
-      const step = 1 / 30;
-      videoEl.currentTime = Math.max(0, Math.min(videoEl.duration || 0, videoEl.currentTime + direction * step));
-      timelineSlider.value = videoEl.currentTime;
-      currentTimeLabel.textContent = `${videoEl.currentTime.toFixed(1)}s`;
-      setTimeout(() => detectSingleCurrentFrame(), 80);
-    }
-
-    btnPrevFrame.addEventListener('click', () => stepFrame(-1));
-    btnNextFrame.addEventListener('click', () => stepFrame(1));
-
-    speedSelect.addEventListener('change', () => {
-      videoEl.playbackRate = parseFloat(speedSelect.value);
-    });
-
-    timelineSlider.addEventListener('input', () => {
-      if (!videoEl.src) return;
-      videoEl.currentTime = parseFloat(timelineSlider.value);
-      currentTimeLabel.textContent = `${videoEl.currentTime.toFixed(1)}s`;
-      detectSingleCurrentFrame();
-    });
-
-    btnDirLeft.addEventListener('click', () => {
-      facingSide = 'left';
-      btnDirLeft.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition';
-      btnDirRight.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
-      sideLockBadge.textContent = 'LOCKED: L (왼다리)';
-      resetStats();
-      detectSingleCurrentFrame();
-    });
-
-    btnDirRight.addEventListener('click', () => {
-      facingSide = 'right';
-      btnDirRight.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition';
-      btnDirLeft.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
-      sideLockBadge.textContent = 'LOCKED: R (오른다리)';
-      resetStats();
-      detectSingleCurrentFrame();
-    });
-
-    btnSetBB?.addEventListener('click', () => {
-      isSettingBB = !isSettingBB;
-      isSettingCrankScale = false;
-      if (btnSetCrankScale) btnSetCrankScale.textContent = '크랭크 보정';
-      bbModeBadge.textContent = '영상에서 BB 센터(크랭크 축 중심)를 클릭하세요';
-      bbModeBadge.classList.toggle('hidden', !isSettingBB);
-      overlayCanvas.style.cursor = isSettingBB ? 'crosshair' : 'default';
-      if (btnSetBB) btnSetBB.textContent = isSettingBB ? '지정 취소' : 'BB 센터 찍기';
-    });
-    // BB 센터 지정 직후/초기화 시 즉시 캔버스에 표시하는 헬퍼
-    function drawBBOverlayImmediate() {
-      if (!bbPointNorm) return;
+    btnSetBB.addEventListener('click', () => { isSettingBB = !isSettingBB; isSettingCrankScale = false; bbModeBadge.classList.toggle('hidden', !isSettingBB); bbModeBadge.textContent = 'BB 센터를 클릭하세요'; overlayCanvas.style.cursor = isSettingBB ? 'crosshair' : 'default'; });
+    btnSetCrankScale.addEventListener('click', () => { if (!bbPointNorm) return showToast('먼저 BB 센터를 찍으세요.'); isSettingCrankScale = !isSettingCrankScale; isSettingBB = false; bbModeBadge.classList.toggle('hidden', !isSettingCrankScale); bbModeBadge.textContent = '크랭크 9시 페달 축을 클릭하세요'; });
+    btnClearBB.addEventListener('click', () => { bbPointNorm = null; calibratedPxToCm = null; btnClearBB.classList.add('hidden'); scaleSourceLabel.textContent = '정강이 길이 추정 기준'; resetStats(); });
+    overlayCanvas.addEventListener('click', e => {
+      if (!isSettingBB && !isSettingCrankScale) return;
+      const r = overlayCanvas.getBoundingClientRect();
       const { ox, oy, dw, dh } = getVideoDrawMetrics();
-      const bbPx = { x: ox + bbPointNorm.x * dw, y: oy + bbPointNorm.y * dh };
-      ctx.save();
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(bbPx.x, oy);
-      ctx.lineTo(bbPx.x, oy + dh);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (calibratedCrankRadiusNorm !== null) {
-        const crankRadiusPx = calibratedCrankRadiusNorm * dw;
-        ctx.strokeStyle = 'rgba(167, 139, 250, 0.7)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.arc(bbPx.x, bbPx.y, crankRadiusPx, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
+      const nx = (e.clientX - r.left - ox) / dw, ny = (e.clientY - r.top - oy) / dh;
+      if (isSettingBB) { bbPointNorm = { x: nx, y: ny }; isSettingBB = false; bbModeBadge.classList.add('hidden'); overlayCanvas.style.cursor = 'default'; btnClearBB.classList.remove('hidden'); showToast('BB 지정 완료'); }
+      else if (isSettingCrankScale && bbPointNorm) {
+        const pxLen = Math.hypot((nx - bbPointNorm.x) * dw, (ny - bbPointNorm.y) * dh);
+        const mm = parseFloat(inputCrankLength.value) || 165;
+        if (pxLen > 10) { calibratedPxToCm = (mm / 10) / pxLen; scaleSourceLabel.textContent = `크랭크 실측(${mm}mm)`; showToast('크랭크 보정 완료'); }
+        isSettingCrankScale = false; bbModeBadge.classList.add('hidden');
       }
-
-      ctx.fillStyle = '#f43f5e';
-      ctx.beginPath();
-      ctx.arc(bbPx.x, bbPx.y, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      drawAngleLabel('BB', bbPx.x, bbPx.y + 18, '#f43f5e');
-      ctx.restore();
-    }
-
-    overlayCanvas.addEventListener('click', (e) => {
-      const hasMedia = (inputMode === 'video' && videoEl.src) || (inputMode === 'camera' && cameraStream);
-      if ((!isSettingBB && !isSettingCrankScale) || !hasMedia) return;
-      const rect = overlayCanvas.getBoundingClientRect();
-      // 확대(Zoom) / 좌우반전 상태를 고려해 캔버스 내부 원래 픽셀 좌표로 정확히 역변환
-      let clickX = (e.clientX - rect.left) * (overlayCanvas.width / (rect.width || 1));
-      const clickY = (e.clientY - rect.top) * (overlayCanvas.height / (rect.height || 1));
-      if (isCameraMirrored) {
-        clickX = overlayCanvas.width - clickX;
-      }
-      const { ox, oy, dw, dh } = getVideoDrawMetrics();
-      const normX = (clickX - ox) / dw;
-      const normY = (clickY - oy) / dh;
-      if (normX < 0 || normX > 1 || normY < 0 || normY > 1) return;
-
-      if (isSettingBB) {
-        bbPointNorm = { x: normX, y: normY };
-        calibratedPxToCm = null;
-        calibratedCrankRadiusNorm = null;
-        if (shinLengthWrap) shinLengthWrap.classList.remove('opacity-40', 'pointer-events-none');
-        if (scaleSourceLabel) scaleSourceLabel.textContent = 'KOPS 수평 오프셋 (+ 앞 / - 뒤) · 정강이 추정';
-        isSettingBB = false;
-        bbModeBadge.classList.add('hidden');
-        overlayCanvas.style.cursor = 'default';
-        if (btnSetBB) btnSetBB.textContent = 'BB 센터 찍기';
-        btnClearBB?.classList.remove('hidden');
-        resetStats();
-        ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        drawBBOverlayImmediate();
-        showToast('BB 센터가 지정되었습니다. 이제 [크랭크 보정]도 가능합니다.');
-      } else if (isSettingCrankScale && bbPointNorm) {
-        crankPedalPointNorm = { x: normX, y: normY };
-        const bbPxX = ox + bbPointNorm.x * dw;
-        const bbPxY = oy + bbPointNorm.y * dh;
-        const crankPxLen = Math.hypot(clickX - bbPxX, clickY - bbPxY);
-        const crankMm = Math.max(145, Math.min(185, parseFloat(inputCrankLength?.value) || 170));
-        if (crankPxLen > 10) {
-          calibratedPxToCm = (crankMm / 10) / crankPxLen;
-          calibratedCrankRadiusNorm = crankPxLen / dw;
-          if (shinLengthWrap) shinLengthWrap.classList.add('opacity-40', 'pointer-events-none');
-          if (scaleSourceLabel) scaleSourceLabel.textContent = `KOPS 수평 오프셋 · 크랭크 실측(${crankMm}mm)`;
-          showToast(`크랭크 실측 스케일(${crankMm}mm)과 궤적 원이 적용되었습니다!`);
-        }
-        isSettingCrankScale = false;
-        bbModeBadge.classList.add('hidden');
-        overlayCanvas.style.cursor = 'default';
-        if (btnSetCrankScale) btnSetCrankScale.textContent = '크랭크 보정';
-        maxForwardKneeOffsetCm = -Infinity;
-        crank9SamplesCm = [];
-        pedalCrank9SamplesCm = [];
-        ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        drawBBOverlayImmediate();
-      }
+      detectSingle();
     });
 
-    function applyZoomTransform() {
-      const mirror = isCameraMirrored ? 'scaleX(-1) ' : '';
-      const t = `${mirror}translate(${panX}px, ${panY}px) scale(${zoomScale})`;
-      videoEl.style.transformOrigin = 'center center';
-      overlayCanvas.style.transformOrigin = 'center center';
-      videoEl.style.transform = t;
-      overlayCanvas.style.transform = t;
-      if (zoomLevelLabel) zoomLevelLabel.textContent = `${zoomScale.toFixed(1)}x`;
-    }
-
-    btnZoomIn?.addEventListener('click', () => {
-      zoomScale = Math.min(4, +(zoomScale + 0.5).toFixed(1));
-      applyZoomTransform();
-    });
-
-    btnZoomOut?.addEventListener('click', () => {
-      zoomScale = Math.max(1, +(zoomScale - 0.5).toFixed(1));
-      if (zoomScale === 1) { panX = 0; panY = 0; }
-      applyZoomTransform();
-    });
-
-    btnZoomReset?.addEventListener('click', () => {
-      zoomScale = 1;
-      panX = 0;
-      panY = 0;
-      applyZoomTransform();
-    });
-
-    // 확대 상태에서 한 손가락/마우스 드래그로 화면 이동 (BB/크랭크 지정 모드가 아닐 때)
-    overlayCanvas.addEventListener('pointerdown', (e) => {
-      if (zoomScale <= 1 || isSettingBB || isSettingCrankScale || isManualEditMode) return;
-      isPanning = true;
-      panStartX = e.clientX - panX;
-      panStartY = e.clientY - panY;
-    });
-
-    window.addEventListener('pointermove', (e) => {
-      if (!isPanning) return;
-      panX = e.clientX - panStartX;
-      panY = e.clientY - panStartY;
-      applyZoomTransform();
-    });
-
-    window.addEventListener('pointerup', () => {
-      isPanning = false;
-    });
-
-    btnToggleKneeTrail?.addEventListener('click', () => {
-      showKneeTrail = !showKneeTrail;
-      btnToggleKneeTrail.textContent = showKneeTrail ? '궤적 ON' : '궤적 OFF';
-      btnToggleKneeTrail.classList.toggle('text-emerald-300', showKneeTrail);
-      if (!showKneeTrail) kneeTrailPoints = [];
-      detectSingleCurrentFrame();
-    });
-
-    btnToggleLabels?.addEventListener('click', () => {
-      showAngleLabels = !showAngleLabels;
-      btnToggleLabels.textContent = showAngleLabels ? '라벨 ON' : '라벨 OFF';
-      btnToggleLabels.classList.toggle('text-slate-400', !showAngleLabels);
-      detectSingleCurrentFrame();
-    });
-
-    btnToggleManualEdit?.addEventListener('click', () => {
-      isManualEditMode = !isManualEditMode;
-      isSettingBB = false;
-      isSettingCrankScale = false;
-      if (btnSetBB) btnSetBB.textContent = 'BB 센터 찍기';
-      if (btnSetCrankScale) btnSetCrankScale.textContent = '크랭크 보정';
-      if (isManualEditMode) {
-        videoEl.pause();
-        btnToggleManualEdit.textContent = '보정 완료 (OFF)';
-        btnToggleManualEdit.classList.add('bg-amber-500', 'text-slate-950');
-        btnToggleManualEdit.classList.remove('bg-amber-600/20', 'text-amber-300');
-        bbModeBadge.textContent = '관절 점을 드래그해 미세 조정하세요';
-        bbModeBadge.classList.remove('hidden');
-        overlayCanvas.style.cursor = 'grab';
-        renderPose(null);
-      } else {
-        btnToggleManualEdit.textContent = '관절 수동 보정';
-        btnToggleManualEdit.classList.remove('bg-amber-500', 'text-slate-950');
-        btnToggleManualEdit.classList.add('bg-amber-600/20', 'text-amber-300');
-        bbModeBadge.classList.add('hidden');
-        overlayCanvas.style.cursor = 'default';
-        detectSingleCurrentFrame();
-      }
-    });
-
-    const SNAPSHOT_KEY = 'bikefit_snapshots_v2';
-    let selectedSnapshotIdx = 0;
-
-    function getSnapshots() {
-      try {
-        const raw = localStorage.getItem(SNAPSHOT_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    btnSaveSnapshot?.addEventListener('click', () => {
-      const hasData = JOINT_META.some(j => angleStats[j.key].current !== null);
-      if (!hasData) {
-        showToast('저장할 측정 데이터가 없습니다.');
-        return;
-      }
-      const list = getSnapshots();
-      const defaultName = `세팅 #${list.length + 1} (${FIT_PRESETS[currentPresetKey].label.split(' ')[0]})`;
-      const snap = {
-        id: Date.now(),
-        name: defaultName,
-        savedAt: new Date().toLocaleString('ko-KR'),
-        preset: FIT_PRESETS[currentPresetKey].label,
-        angles: {},
-        pedalKopsAvg: pedalCrank9SamplesCm.length > 0 ? (pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length) : null
-      };
-      JOINT_META.forEach(j => {
-        const st = angleStats[j.key];
-        snap.angles[j.key] = {
-          cur: st.current,
-          min: st.min !== Infinity ? st.min : null,
-          max: st.max !== -Infinity ? st.max : null
-        };
-      });
-      list.unshift(snap);
-      if (list.length > 10) list.pop();
-      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(list));
-      selectedSnapshotIdx = 0;
-      showToast(`"${defaultName}" 스냅샷이 저장되었습니다.`);
-    });
-
-    function openCompareModal() {
-      const list = getSnapshots();
-      if (list.length === 0) {
-        compareBody.innerHTML = `<div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-300 text-center">
-          저장된 스냅샷이 없습니다.<br />먼저 분석표 상단의 <b>[스냅샷 저장]</b> 버튼을 눌러 이전 세팅을 저장해 주세요.
-        </div>`;
-      } else {
-        if (selectedSnapshotIdx >= list.length) selectedSnapshotIdx = 0;
-        const snap = list[selectedSnapshotIdx];
-        const selectorHtml = list.map((it, idx) =>
-          `<option value="${idx}" ${idx === selectedSnapshotIdx ? 'selected' : ''}>${it.name} · ${it.savedAt}</option>`
-        ).join('');
-
-        const rows = JOINT_META.map(j => {
-          const prev = snap.angles[j.key] || {};
-          const curSt = angleStats[j.key];
-          const pVal = j.key === 'knee' ? prev.max : (j.key === 'hip' ? prev.min : prev.cur);
-          const cVal = j.key === 'knee' ? (curSt.max !== -Infinity ? curSt.max : null) : (j.key === 'hip' ? (curSt.min !== Infinity ? curSt.min : null) : curSt.current);
-          const diff = (pVal !== null && cVal !== null) ? (cVal - pVal) : null;
-          const diffStr = diff !== null ? `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}°` : '-';
-          const diffCls = diff === null ? 'text-slate-400' : (Math.abs(diff) < 0.5 ? 'text-slate-300' : 'text-emerald-300 font-bold');
-          const labelSuffix = j.key === 'knee' ? ' (최대)' : (j.key === 'hip' ? ' (최소)' : '');
-          return `
-            <tr class="border-b border-slate-800">
-              <td class="py-2 font-medium text-white">${j.label}${labelSuffix}</td>
-              <td class="py-2 text-right font-mono text-slate-300">${pVal !== null ? pVal.toFixed(1) + '°' : '-'}</td>
-              <td class="py-2 text-right font-mono text-white">${cVal !== null ? cVal.toFixed(1) + '°' : '-'}</td>
-              <td class="py-2 text-right font-mono ${diffCls}">${diffStr}</td>
-            </tr>`;
-        }).join('');
-
-        const curKops = pedalCrank9SamplesCm.length > 0 ? (pedalCrank9SamplesCm.reduce((a, b) => a + b, 0) / pedalCrank9SamplesCm.length) : null;
-        const kopsDiff = (snap.pedalKopsAvg !== null && curKops !== null) ? (curKops - snap.pedalKopsAvg) : null;
-        compareBody.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-400">비교할 이전 스냅샷:</span>
-            <select id="snapshotSelect" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-violet-500">
-              ${selectorHtml}
-            </select>
-          </div>
-          <table class="w-full text-xs border-collapse">
-            <thead>
-              <tr class="border-b border-slate-700 text-slate-400">
-                <th class="py-2 text-left">항목</th>
-                <th class="py-2 text-right">이전(Before)</th>
-                <th class="py-2 text-right">현재(After)</th>
-                <th class="py-2 text-right">변화</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows}
-              <tr>
-                <td class="py-2 font-medium text-violet-300">크랭크 9시 KOPS (무릎-페달)</td>
-                <td class="py-2 text-right font-mono text-slate-300">${snap.pedalKopsAvg !== null ? (snap.pedalKopsAvg >= 0 ? '+' : '') + snap.pedalKopsAvg.toFixed(1) + ' cm' : '-'}</td>
-                <td class="py-2 text-right font-mono text-white">${curKops !== null ? (curKops >= 0 ? '+' : '') + curKops.toFixed(1) + ' cm' : '-'}</td>
-                <td class="py-2 text-right font-mono text-violet-300 font-bold">${kopsDiff !== null ? (kopsDiff >= 0 ? '+' : '') + kopsDiff.toFixed(1) + ' cm' : '-'}</td>
-              </tr>
-            </tbody>
-          </table>`;
-
-        document.getElementById('snapshotSelect')?.addEventListener('change', (e) => {
-          selectedSnapshotIdx = parseInt(e.target.value, 10) || 0;
-          openCompareModal();
-        });
-      }
-      compareModal.classList.remove('hidden');
-    }
-
-    btnOpenCompare?.addEventListener('click', openCompareModal);
-    btnCloseCompare?.addEventListener('click', () => compareModal.classList.add('hidden'));
-    btnCloseCompareBottom?.addEventListener('click', () => compareModal.classList.add('hidden'));
-    btnClearSnapshot?.addEventListener('click', () => {
-      localStorage.removeItem(SNAPSHOT_KEY);
-      selectedSnapshotIdx = 0;
-      openCompareModal();
-      showToast('저장된 모든 스냅샷이 삭제되었습니다.');
-    });
-
-    overlayCanvas.addEventListener('pointerdown', (e) => {
-      if (!isManualEditMode || !manualJointPoints) return;
-      const rect = overlayCanvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
-      let closest = null;
-      let minDist = 20;
-      Object.entries(manualJointPoints).forEach(([k, pt]) => {
-        const d = Math.hypot(pt.x - px, pt.y - py);
-        if (d < minDist) {
-          minDist = d;
-          closest = k;
-        }
-      });
-      if (closest) {
-        draggingJointKey = closest;
-        overlayCanvas.style.cursor = 'grabbing';
-      }
-    });
-
-    window.addEventListener('pointermove', (e) => {
-      if (!draggingJointKey || !manualJointPoints) return;
-      const rect = overlayCanvas.getBoundingClientRect();
-      manualJointPoints[draggingJointKey] = {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-        vis: 1
-      };
-      renderPose(null);
-    });
-
-    window.addEventListener('pointerup', () => {
-      if (draggingJointKey) {
-        draggingJointKey = null;
-        if (isManualEditMode) overlayCanvas.style.cursor = 'grab';
-      }
-    });
-
-    btnSavePng?.addEventListener('click', () => {
-      if (!videoEl.src) return;
-      const out = document.createElement('canvas');
-      out.width = overlayCanvas.width;
-      out.height = overlayCanvas.height;
-      const octx = out.getContext('2d');
-      octx.fillStyle = '#0f172a';
-      octx.fillRect(0, 0, out.width, out.height);
-      const { ox, oy, dw, dh } = getVideoDrawMetrics();
-      octx.drawImage(videoEl, ox, oy, dw, dh);
-      octx.drawImage(overlayCanvas, 0, 0);
-      const a = document.createElement('a');
-      a.href = out.toDataURL('image/png');
-      a.download = `bikefit_report_${Math.round(videoEl.currentTime)}s.png`;
-      a.click();
-      showToast('분석 리포트 이미지(PNG)가 저장되었습니다.');
-    });
-
-    if (sliderVisThreshold) {
-      sliderVisThreshold.addEventListener('input', (e) => {
-        if (valVisThreshold) valVisThreshold.textContent = parseFloat(e.target.value).toFixed(2);
-      });
-    }
-    if (sliderSmoothStrength) {
-      sliderSmoothStrength.addEventListener('input', (e) => {
-        if (valSmoothStrength) valSmoothStrength.textContent = parseFloat(e.target.value).toFixed(2);
-      });
-    }
-    if (inputShinLength) {
-      inputShinLength.addEventListener('change', () => {
-        maxForwardKneeOffsetCm = -Infinity;
-        if (videoEl.src && videoEl.readyState >= 2) detectSingleCurrentFrame();
-      });
-    }
-
+    // 구간 적용
     function applyRange() {
-      const s = inputRangeStart.value !== '' ? parseFloat(inputRangeStart.value) : null;
-      const e = inputRangeEnd.value !== '' ? parseFloat(inputRangeEnd.value) : null;
-      if (s !== null && e !== null && s >= e) {
-        showToast('시작 시간은 종료 시간보다 작아야 합니다.');
-        return;
-      }
-      rangeStartSec = s;
-      rangeEndSec = e;
-      updateRangeHighlightBar();
+      rangeStartSec = inputRangeStart.value !== '' ? parseFloat(inputRangeStart.value) : null;
+      rangeEndSec = inputRangeEnd.value !== '' ? parseFloat(inputRangeEnd.value) : null;
+      const dur = videoEl.duration || 0;
+      if (dur > 0 && (rangeStartSec !== null || rangeEndSec !== null)) {
+        const s = rangeStartSec ?? 0, e = rangeEndSec ?? dur;
+        rangeHighlightBar.style.left = `${(s / dur) * 100}%`;
+        rangeHighlightBar.style.width = `${Math.max(1, ((e - s) / dur) * 100)}%`;
+        rangeHighlightBar.classList.remove('hidden');
+      } else rangeHighlightBar.classList.add('hidden');
       resetStats();
-      if (s !== null && videoEl.src) {
-        videoEl.currentTime = s;
-        timelineSlider.value = s;
-        currentTimeLabel.textContent = `${s.toFixed(1)}s`;
-      }
-      detectSingleCurrentFrame();
-      showToast('수치 반영 구간이 적용되었습니다.');
     }
-    btnApplyRange?.addEventListener('click', applyRange);
-    btnSetRangeStartNow?.addEventListener('click', () => {
-      inputRangeStart.value = videoEl.currentTime.toFixed(1);
-      applyRange();
+    btnApplyRange.addEventListener('click', applyRange);
+    btnSetRangeStartNow.addEventListener('click', () => { inputRangeStart.value = videoEl.currentTime.toFixed(1); applyRange(); });
+    btnSetRangeEndNow.addEventListener('click', () => { inputRangeEnd.value = videoEl.currentTime.toFixed(1); applyRange(); });
+    btnClearRange.addEventListener('click', () => { inputRangeStart.value = ''; inputRangeEnd.value = ''; applyRange(); });
+
+    // PNG / CSV / 스냅샷
+    btnSavePng.addEventListener('click', () => {
+      const out = document.createElement('canvas'); out.width = overlayCanvas.width; out.height = overlayCanvas.height;
+      const octx = out.getContext('2d'); const { ox, oy, dw, dh } = getVideoDrawMetrics();
+      octx.drawImage(videoEl, ox, oy, dw, dh); octx.drawImage(overlayCanvas, 0, 0);
+      const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = 'bikefit.png'; a.click();
     });
-    btnSetRangeEndNow?.addEventListener('click', () => {
-      inputRangeEnd.value = videoEl.currentTime.toFixed(1);
-      applyRange();
-    });
-    btnClearRange?.addEventListener('click', () => {
-      inputRangeStart.value = '';
-      inputRangeEnd.value = '';
-      rangeStartSec = null;
-      rangeEndSec = null;
-      updateRangeHighlightBar();
-      resetStats();
-      detectSingleCurrentFrame();
-      showToast('분석 구간이 해제되었습니다 (전체 영상).');
+    btnExportCsv.addEventListener('click', () => {
+      const rows = [['항목', '현재', '최소', '최대']];
+      const meta = facingSide === 'front' ? FRONT_META : facingSide === 'rear' ? REAR_META : JOINT_META;
+      const src = facingSide === 'front' ? frontStats : facingSide === 'rear' ? rearStats : angleStats;
+      meta.forEach(m => { const st = src[m.key]; rows.push([m.label, st.current?.toFixed(1) ?? '', st.min !== Infinity ? st.min.toFixed(1) : '', st.max !== -Infinity ? st.max.toFixed(1) : '']); });
+      const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bikefit_${facingSide}.csv`; a.click();
     });
 
-    btnResetStats?.addEventListener('click', () => {
-      resetStats();
-      showToast('측정 데이터가 초기화되었습니다.');
+    const SNAP_KEY = 'bikefit_snaps_4view';
+    btnSaveSnapshot.addEventListener('click', () => {
+      const list = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]');
+      list.unshift({ time: new Date().toLocaleString('ko-KR'), mode: facingSide, preset: FIT_PRESETS[currentPresetKey].label, kneeMax: angleStats.knee.max !== -Infinity ? angleStats.knee.max.toFixed(1) : '-' });
+      localStorage.setItem(SNAP_KEY, JSON.stringify(list.slice(0, 10)));
+      showToast('스냅샷이 저장되었습니다.');
     });
+    btnOpenCompare.addEventListener('click', () => {
+      const list = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]');
+      compareBody.innerHTML = list.length ? list.map(s => `<div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700 flex justify-between"><span>${s.time} (${s.mode} · ${s.preset})</span><span class="font-mono text-emerald-300">무릎최대 ${s.kneeMax}°</span></div>`).join('') : '<div class="text-center text-slate-400">저장된 스냅샷이 없습니다.</div>';
+      compareModal.classList.remove('hidden');
+    });
+    [btnCloseCompare, btnCloseCompareBottom].forEach(b => b.addEventListener('click', () => compareModal.classList.add('hidden')));
+    btnClearSnapshot.addEventListener('click', () => { localStorage.removeItem(SNAP_KEY); compareBody.innerHTML = '<div class="text-center text-slate-400">삭제되었습니다.</div>'; });
 
-    btnExportCsv?.addEventListener('click', () => {
-      const rows = [['부위', '현재 각도', '피크 최소(신축)', '평균 최소(신축)', '최소 감지 횟수', '피크 최대(이완)', '평균 최대(이완)', '최대 감지 횟수', '범위']];
-      JOINT_META.forEach(j => {
-        const st = angleStats[j.key];
-        const cur = st.current !== null ? st.current.toFixed(1) : '';
-        const min = st.min !== Infinity ? st.min.toFixed(1) : '';
-        const avgMin = st.countMin > 0 ? (st.sumMin / st.countMin).toFixed(1) : '';
-        const max = st.max !== -Infinity ? st.max.toFixed(1) : '';
-        const avgMax = st.countMax > 0 ? (st.sumMax / st.countMax).toFixed(1) : '';
-        const rng = (st.min !== Infinity && st.max !== -Infinity) ? (st.max - st.min).toFixed(1) : '';
-        rows.push([j.label, cur, min, avgMin, st.countMin, max, avgMax, st.countMax, rng]);
-      });
-      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'bikefit_angles.csv';
-      a.click();
-      showToast('CSV 파일로 저장되었습니다.');
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-      if (e.code === 'Space' && videoEl.src) {
-        e.preventDefault();
-        btnPlayPause.click();
-      } else if (e.code === 'ArrowLeft') {
-        stepFrame(-1);
-      } else if (e.code === 'ArrowRight') {
-        stepFrame(1);
-      }
-    });
+    async function startCam() {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        inputMode = 'camera'; videoEl.src = ''; videoEl.srcObject = cameraStream;
+        videoEl.classList.remove('hidden'); overlayCanvas.classList.remove('hidden'); uploadPrompt.classList.add('hidden');
+        await videoEl.play(); syncCanvas(); resetStats(); loop();
+      } catch (e) { showToast('카메라를 열 수 없습니다.'); }
+    }
+    btnModeCamera.addEventListener('click', startCam);
+    btnStartCameraQuick.addEventListener('click', startCam);
+    btnModeVideo.addEventListener('click', () => { if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; } inputMode = 'video'; videoEl.classList.add('hidden'); overlayCanvas.classList.add('hidden'); uploadPrompt.classList.remove('hidden'); });
   </script>
 </body>
 </html>
