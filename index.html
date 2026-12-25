@@ -990,82 +990,127 @@
     // 피팅 추천 & 페달링 효율 모달 (상세 리포트 + [이미지로 보기] 토글 SVG 가이드)
     function buildAdjustmentSvg(saddleYDir, saddleXDir, barDir, cleatDir) {
       const arrows = [];
-      // 안장 높낮이 화살표
+      // 안장 높낮이 화살표 (부드러운 상하 이동 애니메이션)
       if (saddleYDir !== 0) {
-        const y1 = saddleYDir < 0 ? 74 : 50;
-        const y2 = saddleYDir < 0 ? 48 : 76;
+        const up = saddleYDir < 0;
+        const animStyle = up
+          ? 'animation: bikeArrowUp 1.1s ease-in-out infinite;'
+          : 'animation: bikeArrowDown 1.1s ease-in-out infinite;';
+        const y1 = up ? 58 : 30;
+        const y2 = up ? 30 : 58;
+        const tip = up
+          ? `114,${y2 - 7} 107,${y2 + 3} 121,${y2 + 3}`
+          : `114,${y2 + 7} 107,${y2 - 3} 121,${y2 - 3}`;
         arrows.push(`
-          <g class="animate-bounce">
-            <line x1="108" y1="${y1}" x2="108" y2="${y2}" stroke="#34d399" stroke-width="3.5" stroke-linecap="round"/>
-            <polygon points="108,${saddleYDir < 0 ? y2 - 6 : y2 + 6} 102,${saddleYDir < 0 ? y2 + 3 : y2 - 3} 114,${saddleYDir < 0 ? y2 + 3 : y2 - 3}" fill="#34d399"/>
+          <g style="${animStyle}">
+            <line x1="114" y1="${y1}" x2="114" y2="${y2}" stroke="#34d399" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="${tip}" fill="#34d399"/>
           </g>
-          <text x="108" y="34" fill="#6ee7b7" font-size="10" text-anchor="middle" font-weight="bold">${saddleYDir < 0 ? '안장 UP' : '안장 DOWN'}</text>
+          <text x="114" y="18" fill="#6ee7b7" font-size="11" text-anchor="middle" font-weight="bold">${up ? '안장 UP' : '안장 DOWN'}</text>
         `);
       }
-      // 안장 앞뒤 화살표
+      // 안장 앞뒤 화살표 (부드러운 좌우 이동 애니메이션)
       if (saddleXDir !== 0) {
-        const x1 = saddleXDir > 0 ? 94 : 122;
-        const x2 = saddleXDir > 0 ? 128 : 88;
+        const fwd = saddleXDir > 0;
+        const animStyle = fwd
+          ? 'animation: bikeArrowRight 1.1s ease-in-out infinite;'
+          : 'animation: bikeArrowLeft 1.1s ease-in-out infinite;';
+        const x1 = fwd ? 92 : 136;
+        const x2 = fwd ? 136 : 92;
+        const tip = fwd
+          ? `${x2 + 7},64 ${x2 - 3},57 ${x2 - 3},71`
+          : `${x2 - 7},64 ${x2 + 3},57 ${x2 + 3},71`;
         arrows.push(`
-          <g class="animate-pulse">
-            <line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round"/>
-            <polygon points="${saddleXDir > 0 ? x2 + 7 : x2 - 7},62 ${saddleXDir > 0 ? x2 - 2 : x2 + 2},56 ${saddleXDir > 0 ? x2 - 2 : x2 + 2},68" fill="#a78bfa"/>
+          <g style="${animStyle}">
+            <line x1="${x1}" y1="64" x2="${x2}" y2="64" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="${tip}" fill="#a78bfa"/>
           </g>
-          <text x="108" y="88" fill="#c4b5fd" font-size="10" text-anchor="middle" font-weight="bold">${saddleXDir > 0 ? '안장 전진 →' : '← 안장 후퇴'}</text>
+          <text x="114" y="50" fill="#c4b5fd" font-size="10.5" text-anchor="middle" font-weight="bold">${fwd ? '안장 전진 →' : '← 안장 후퇴'}</text>
         `);
       }
-      // 핸들바/스템 화살표
+      // 핸들바/스템 화살표 (부드러운 상하 이동 애니메이션)
       if (barDir !== 0) {
-        const y1 = barDir < 0 ? 78 : 54;
-        const y2 = barDir < 0 ? 52 : 78;
+        const up = barDir < 0;
+        const animStyle = up
+          ? 'animation: bikeArrowUp 1.1s ease-in-out infinite;'
+          : 'animation: bikeArrowDown 1.1s ease-in-out infinite;';
+        const y1 = up ? 58 : 30;
+        const y2 = up ? 30 : 58;
+        const tip = up
+          ? `246,${y2 - 7} 239,${y2 + 3} 253,${y2 + 3}`
+          : `246,${y2 + 7} 239,${y2 - 3} 253,${y2 - 3}`;
         arrows.push(`
-          <g class="animate-bounce">
-            <line x1="214" y1="${y1}" x2="214" y2="${y2}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-            <polygon points="214,${barDir < 0 ? y2 - 6 : y2 + 6} 208,${barDir < 0 ? y2 + 3 : y2 - 3} 220,${barDir < 0 ? y2 + 3 : y2 - 3}" fill="#38bdf8"/>
+          <g style="${animStyle}">
+            <line x1="246" y1="${y1}" x2="246" y2="${y2}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="${tip}" fill="#38bdf8"/>
           </g>
-          <text x="214" y="38" fill="#7dd3fc" font-size="10" text-anchor="middle" font-weight="bold">${barDir < 0 ? '핸들 UP' : '핸들 DOWN'}</text>
+          <text x="246" y="18" fill="#7dd3fc" font-size="11" text-anchor="middle" font-weight="bold">${up ? '핸들 UP' : '핸들 DOWN'}</text>
         `);
       }
-      // 클릿 화살표
+      // 클릿 화살표 (미드풋/후퇴 방향 애니메이션)
       if (cleatDir !== 0) {
         arrows.push(`
-          <g class="animate-pulse">
-            <line x1="158" y1="146" x2="132" y2="146" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
-            <polygon points="126,146 135,141 135,151" fill="#fbbf24"/>
+          <g style="animation: bikeArrowLeft 1.1s ease-in-out infinite;">
+            <line x1="176" y1="168" x2="146" y2="168" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon points="140,168 150,162 150,174" fill="#fbbf24"/>
           </g>
-          <text x="148" y="164" fill="#fcd34d" font-size="9.5" text-anchor="middle" font-weight="bold">클릿 미드풋(뒤로)</text>
+          <text x="160" y="186" fill="#fcd34d" font-size="10.5" text-anchor="middle" font-weight="bold">클릿 미드풋(뒤로)</text>
         `);
       }
 
       return `
         <div id="adviceSvgWrap" class="hidden bg-slate-950/80 border border-slate-700/80 rounded-xl p-4 flex flex-col items-center gap-2">
+          <style>
+            @keyframes bikeArrowUp { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
+            @keyframes bikeArrowDown { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(5px); } }
+            @keyframes bikeArrowLeft { 0%, 100% { transform: translateX(3px); } 50% { transform: translateX(-4px); } }
+            @keyframes bikeArrowRight { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(4px); } }
+          </style>
           <div class="text-xs font-semibold text-slate-300">조정 부위 실시간 가이드 (움직이는 화살표 방향)</div>
-          <svg viewBox="0 0 300 175" class="w-full max-w-[380px] h-auto">
-            <!-- 뒷바퀴 & 앞바퀴 (림 + 타이어 + 허브) -->
-            <circle cx="72" cy="126" r="34" fill="none" stroke="#334155" stroke-width="5"/>
-            <circle cx="72" cy="126" r="30" fill="none" stroke="#64748b" stroke-width="1.5"/>
-            <circle cx="72" cy="126" r="4" fill="#94a3b8"/>
-            <circle cx="228" cy="126" r="34" fill="none" stroke="#334155" stroke-width="5"/>
-            <circle cx="228" cy="126" r="30" fill="none" stroke="#64748b" stroke-width="1.5"/>
-            <circle cx="228" cy="126" r="4" fill="#94a3b8"/>
-            <!-- 프레임 (로드바이크 지오메트리) -->
-            <line x1="72" y1="126" x2="142" y2="126" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
-            <line x1="72" y1="126" x2="118" y2="82" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
-            <line x1="142" y1="126" x2="114" y2="70" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
-            <line x1="118" y1="82" x2="196" y2="76" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
-            <line x1="142" y1="126" x2="198" y2="84" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
-            <line x1="228" y1="126" x2="194" y2="72" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+          <svg viewBox="0 0 340 200" class="w-full max-w-[420px] h-auto">
+            <!-- 지면 기준선 -->
+            <line x1="20" y1="180" x2="320" y2="180" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+            <!-- 뒷바퀴 (중심: 76, 138, 반지름: 41) -->
+            <circle cx="76" cy="138" r="41" fill="none" stroke="#334155" stroke-width="6"/>
+            <circle cx="76" cy="138" r="36" fill="none" stroke="#64748b" stroke-width="1.5"/>
+            <g stroke="#475569" stroke-width="0.8" opacity="0.6">
+              <line x1="76" y1="102" x2="76" y2="174"/><line x1="40" y1="138" x2="112" y2="138"/>
+              <line x1="50" y1="112" x2="102" y2="164"/><line x1="102" y1="112" x2="50" y2="164"/>
+            </g>
+            <circle cx="76" cy="138" r="5" fill="#94a3b8"/>
+            <!-- 앞바퀴 (중심: 264, 138, 반지름: 41) -->
+            <circle cx="264" cy="138" r="41" fill="none" stroke="#334155" stroke-width="6"/>
+            <circle cx="264" cy="138" r="36" fill="none" stroke="#64748b" stroke-width="1.5"/>
+            <g stroke="#475569" stroke-width="0.8" opacity="0.6">
+              <line x1="264" y1="102" x2="264" y2="174"/><line x1="228" y1="138" x2="300" y2="138"/>
+              <line x1="238" y1="112" x2="290" y2="164"/><line x1="290" y1="112" x2="238" y2="164"/>
+            </g>
+            <circle cx="264" cy="138" r="5" fill="#94a3b8"/>
+            <!-- 체인스테이 & 싯스테이 -->
+            <line x1="76" y1="138" x2="152" y2="144" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="76" y1="138" x2="128" y2="86" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            <!-- 싯튜브 (BB: 152,144 -> 싯클램프: 128,86) -->
+            <line x1="152" y1="144" x2="128" y2="86" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round"/>
+            <!-- 탑튜브 (슬로핑: 싯클램프 128,86 -> 헤드튜브 상단 226,76) -->
+            <line x1="128" y1="86" x2="226" y2="76" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+            <!-- 다운튜브 (BB 152,144 -> 헤드튜브 하단 232,96) -->
+            <line x1="152" y1="144" x2="232" y2="96" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+            <!-- 헤드튜브 & 프론트 포크 -->
+            <line x1="226" y1="76" x2="232" y2="96" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M 232 96 L 264 138" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/>
             <!-- 싯포스트 & 안장 -->
-            <line x1="114" y1="70" x2="110" y2="59" stroke="#e2e8f0" stroke-width="3.5"/>
-            <rect x="88" y="55" width="40" height="6" rx="3" fill="#f8fafc"/>
-            <!-- 스템 & 드롭바 -->
-            <line x1="194" y1="72" x2="208" y2="62" stroke="#e2e8f0" stroke-width="3.5" stroke-linecap="round"/>
-            <path d="M 204 62 L 222 62 C 232 62 232 82 220 82 L 210 82" fill="none" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
-            <!-- 크랭크 & 페달 -->
-            <circle cx="142" cy="126" r="10" fill="none" stroke="#64748b" stroke-width="2"/>
-            <circle cx="142" cy="126" r="3.5" fill="#f43f5e"/>
-            <line x1="142" y1="126" x2="146" y2="146" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
-            <rect x="137" y="144" width="18" height="4" rx="2" fill="#fbbf24"/>
+            <line x1="128" y1="86" x2="119" y2="66" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 94 64 L 136 64 C 139 64 139 68 134 68 L 96 68 C 91 68 90 64 94 64 Z" fill="#f8fafc"/>
+            <!-- 스템 & 드롭바 & 브레이크 후드 -->
+            <line x1="226" y1="76" x2="223" y2="65" stroke="#e2e8f0" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="223" y1="65" x2="246" y2="63" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 244 63 L 254 63 C 266 63 266 86 252 86 L 243 86" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 255 63 L 260 54" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- 크랭크 & 체인링 & 페달 -->
+            <circle cx="152" cy="144" r="14" fill="none" stroke="#64748b" stroke-width="2.5"/>
+            <circle cx="152" cy="144" r="4.5" fill="#f43f5e"/>
+            <line x1="152" y1="144" x2="162" y2="166" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round"/>
+            <rect x="152" y="165" width="20" height="4.5" rx="2" fill="#fbbf24"/>
             ${arrows.join('')}
           </svg>
         </div>
@@ -1257,53 +1302,91 @@
         return { score: facingSide === 'rear' && rearStats.rearHipTilt.min !== Infinity && (rearStats.rearHipTilt.max - rearStats.rearHipTilt.min) > 5 ? 68 : 88, html: buildAdviceHTML() };
       }
       const r = FIT_PRESETS[currentPresetKey].ranges;
-      const metrics = [];
-      let totalScore = 0, weightSum = 0;
+      let score = 95;
+      const issues = [];
+      const tips = [];
 
-      // 1. 무릎 가동범위 (ROM)
-      if (angleStats.knee.min !== Infinity && angleStats.knee.max !== -Infinity) {
-        const rom = angleStats.knee.max - angleStats.knee.min;
-        const sc = rom >= 60 && rom <= 82 ? 95 : rom >= 50 && rom <= 92 ? 80 : 65;
-        totalScore += sc * 0.3; weightSum += 0.3;
-        metrics.push({ label: '무릎 가동 범위 (ROM)', val: `${rom.toFixed(1)}°`, score: sc, note: sc >= 90 ? '이상적인 페달링 스트로크 범위입니다.' : '크랭크 길이 또는 안장 높이를 점검해 보세요.' });
-      }
-      // 2. 발목 안정성 (Ankling)
-      if (angleStats.ankle.min !== Infinity && angleStats.ankle.max !== -Infinity) {
-        const rng = angleStats.ankle.max - angleStats.ankle.min;
-        const sc = rng <= 22 ? 95 : rng <= 32 ? 80 : 60;
-        totalScore += sc * 0.25; weightSum += 0.25;
-        metrics.push({ label: '발목 안정성 (Ankling)', val: `변화폭 ${rng.toFixed(1)}°`, score: sc, note: sc >= 90 ? '발목 에너지 손실이 매우 적습니다.' : '발목이 흔들립니다. 클릿을 뒤쪽(미드풋)으로 옮겨보세요.' });
-      }
-      // 3. 고관절 열림
-      const hp = angleStats.hip.countMin > 0 ? angleStats.hip.sumMin / angleStats.hip.countMin : (angleStats.hip.min !== Infinity ? angleStats.hip.min : null);
-      if (hp !== null) {
-        const sc = hp >= r.hipMin[0] ? 95 : hp >= r.hipMin[0] - 5 ? 78 : 58;
-        totalScore += sc * 0.25; weightSum += 0.25;
-        metrics.push({ label: '상사점 고관절 여유', val: `${hp.toFixed(1)}°`, score: sc, note: sc >= 90 ? '복부-허벅지 간섭 없이 파워가 잘 실립니다.' : '상사점에서 골반이 접혀 호흡과 둔근 파워가 줄어들 수 있습니다.' });
-      }
-      // 4. 상체 안정성
-      if (angleStats.torso.min !== Infinity && angleStats.torso.max !== -Infinity) {
-        const rng = angleStats.torso.max - angleStats.torso.min;
-        const sc = rng <= 4.5 ? 96 : rng <= 8 ? 82 : 65;
-        totalScore += sc * 0.2; weightSum += 0.2;
-        metrics.push({ label: '상체 코어 안정성', val: `변화폭 ${rng.toFixed(1)}°`, score: sc, note: sc >= 90 ? '페달링 중 상체 흔들림이 거의 없습니다.' : '상체가 들썩입니다. 안장 높이 또는 리치를 확인하세요.' });
+      const kn = angleStats.knee;
+      const hp = angleStats.hip;
+      const tr = angleStats.torso;
+      const an = angleStats.ankle;
+
+      const hasData = [kn, hp, tr, an].some(st => st.min !== Infinity && st.max !== -Infinity);
+      if (!hasData) {
+        return { score: 0, html: '<div class="p-4 text-center text-slate-400">영상을 재생해 데이터를 먼저 수집해 주세요.</div>' };
       }
 
-      const finalScore = weightSum > 0 ? Math.round(totalScore / weightSum) : 80;
-      const html = metrics.length ? metrics.map(m => `
-        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 flex flex-col gap-2">
+      // 1. 발목 흔들림 (Ankling)
+      if (an.min !== Infinity && an.max !== -Infinity) {
+        const anRng = an.max - an.min;
+        if (anRng > 30) {
+          score -= 18;
+          issues.push(`<b>발목 흔들림 과다</b> (변화폭 ${anRng.toFixed(1)}°) — 종아리 근육이 페달을 버티는 데 에너지를 소모하고 있습니다.`);
+          tips.push('<b>발목 안정화:</b> 클릿을 뒤쪽(미드풋 방향)으로 3~5mm 이동하고, 한 발 페달링 드릴로 발목 각도를 일정하게 유지해 보세요.');
+        } else if (anRng > 22) {
+          score -= 8;
+          issues.push(`<b>발목 움직임 다소 큼</b> (변화폭 ${anRng.toFixed(1)}°) — 장거리 라이딩 시 종아리 피로가 누적될 수 있습니다.`);
+          tips.push('<b>클릿 미세 조정:</b> 현재보다 클릿을 2~3mm 뒤로 옮기면 힘 전달 손실을 줄일 수 있습니다.');
+        }
+      }
+
+      // 2. 골반 / 고관절 접힘 및 바운싱
+      const hpMin = hp.countMin > 0 ? hp.sumMin / hp.countMin : (hp.min !== Infinity ? hp.min : null);
+      if (hpMin !== null && hpMin < r.hipMin[0]) {
+        score -= 15;
+        issues.push(`<b>상사점 고관절 과도한 접힘</b> (최소 ${hpMin.toFixed(1)}° / 권장 ${r.hipMin[0]}° 이상) — 호흡과 둔근 파워가 제한됩니다.`);
+        tips.push('<b>고관절 공간 확보:</b> 핸들바를 높이거나 안장을 전진시켜 상사점 간섭을 줄이세요. (짧은 크랭크 사용도 효과적입니다.)');
+      }
+
+      // 3. 무릎 과신전 / 가동범위 (ROM)
+      if (kn.min !== Infinity && kn.max !== -Infinity) {
+        const knRom = kn.max - kn.min;
+        if (kn.max > r.kneeMax[1] + 2) {
+          score -= 12;
+          issues.push(`<b>하사점 무릎 과신전</b> (최대 ${kn.max.toFixed(1)}°) — 골반 바운싱과 햄스트링 부담을 유발합니다.`);
+          tips.push('<b>안장 높이 하향:</b> 안장을 3~5mm 낮춰 골반을 안장에 단단히 고정하세요.');
+        } else if (knRom < 55) {
+          score -= 8;
+          issues.push(`<b>무릎 가동 범위 다소 좁음</b> (ROM ${knRom.toFixed(1)}°) — 스트로크 효율이 떨어질 수 있습니다.`);
+          tips.push('<b>안장 높이/크랭크 점검:</b> 안장이 너무 낮지 않은지 확인하고, 부드러운 원형 페달링을 의식해 보세요.');
+        }
+      }
+
+      // 4. 상체 들썩임
+      if (tr.min !== Infinity && tr.max !== -Infinity) {
+        const trRng = tr.max - tr.min;
+        if (trRng > 7) {
+          score -= 12;
+          issues.push(`<b>상체 들썩임 감지</b> (변화폭 ${trRng.toFixed(1)}°) — 하체 파워가 상체 흔들림으로 분산되고 있습니다.`);
+          tips.push('<b>코어 안정화:</b> 케이던스를 높여(85~95rpm) 토크 부담을 줄이고, 핸들바 리치와 안장 높이를 함께 점검하세요.');
+        }
+      }
+
+      score = Math.max(40, Math.min(100, Math.round(score)));
+      const grade = score >= 90 ? '최상 (매우 효율적)' : score >= 80 ? '우수 (안정적)' : score >= 70 ? '양호 (보완 권장)' : '주의 (피팅 점검 필요)';
+      const barColor = score >= 85 ? 'bg-emerald-400' : score >= 70 ? 'bg-amber-400' : 'bg-rose-400';
+
+      const html = `
+        <div class="p-4 rounded-xl bg-slate-800/80 border border-sky-500/30 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-white">${m.label}</span>
-            <span class="font-mono text-sky-300 font-bold">${m.val} (${m.score}점)</span>
+            <span class="font-bold text-white">1. 전반적인 페달링 효율</span>
+            <span class="font-mono text-sky-300 font-bold text-sm">${score}점 · ${grade}</span>
           </div>
-          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden">
-            <div class="h-full rounded-full ${m.score >= 85 ? 'bg-emerald-400' : m.score >= 70 ? 'bg-amber-400' : 'bg-rose-400'}" style="width:${m.score}%"></div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden">
+            <div class="h-full rounded-full ${barColor}" style="width:${score}%"></div>
           </div>
-          <p class="text-slate-300 text-[11px]">${m.note}</p>
         </div>
-      `).join('') : '<div class="p-4 text-center text-slate-400">영상을 재생해 데이터를 먼저 수집해 주세요.</div>';
+        <div class="p-4 rounded-xl bg-slate-800/60 border border-amber-500/30 flex flex-col gap-1.5">
+          <div class="font-bold text-amber-300">2. 발견된 비효율 및 습관</div>
+          ${issues.length ? `<ul class="list-disc pl-4 space-y-1 text-slate-200 leading-relaxed">${issues.map(i => `<li>${i}</li>`).join('')}</ul>` : '<p class="text-emerald-300">뚜렷한 비효율이나 나쁜 습관이 감지되지 않았습니다. 매우 안정적인 페달링입니다!</p>'}
+        </div>
+        <div class="p-4 rounded-xl bg-slate-800/60 border border-emerald-500/30 flex flex-col gap-1.5">
+          <div class="font-bold text-emerald-300">3. 맞춤 개선 방안</div>
+          ${tips.length ? `<ul class="list-disc pl-4 space-y-1 text-slate-200 leading-relaxed">${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : '<p class="text-slate-200">현재 포지션과 케이던스를 유지하면서 장거리 편안함과 파워 지속력을 점검해 보세요.</p>'}
+        </div>
+      `;
 
-      return { score: finalScore, html };
+      return { score, html };
     }
 
     btnOpenFitAdvice.addEventListener('click', () => {
