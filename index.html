@@ -1067,17 +1067,17 @@
           </div>
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 flex justify-center">
             <svg viewBox="0 -42 360 262" class="w-full max-w-[460px] h-auto">
-              <!-- 지면 기준선 (y=192.3) -->
-              <line x1="12" y1="192.3" x2="348" y2="192.3" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
-              <!-- 뒷바퀴 700c (프레임 대비 정상 비율, hub=84.0,135.4) -->
-              <circle cx="84.0" cy="135.4" r="54.5" fill="none" stroke="#475569" stroke-width="4.5"/>
-              <circle cx="84.0" cy="135.4" r="50.0" fill="none" stroke="#64748b" stroke-width="1.2"/>
-              <circle cx="84.0" cy="135.4" r="44.5" fill="none" stroke="#1e293b" stroke-width="1"/>
+              <!-- 지면 기준선 (y=200.0) -->
+              <line x1="12" y1="200.0" x2="348" y2="200.0" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <!-- 뒷바퀴 700x28c 실측 비율 (hub=84.0,135.4, r=64.6) -->
+              <circle cx="84.0" cy="135.4" r="64.6" fill="none" stroke="#475569" stroke-width="4.5"/>
+              <circle cx="84.0" cy="135.4" r="59.6" fill="none" stroke="#64748b" stroke-width="1.2"/>
+              <circle cx="84.0" cy="135.4" r="53.5" fill="none" stroke="#1e293b" stroke-width="1"/>
               <circle cx="84.0" cy="135.4" r="4" fill="#94a3b8"/>
-              <!-- 앞바퀴 700c (wheelbase 986mm -> hub=271.3,135.4) -->
-              <circle cx="271.3" cy="135.4" r="54.5" fill="none" stroke="#475569" stroke-width="4.5"/>
-              <circle cx="271.3" cy="135.4" r="50.0" fill="none" stroke="#64748b" stroke-width="1.2"/>
-              <circle cx="271.3" cy="135.4" r="44.5" fill="none" stroke="#1e293b" stroke-width="1"/>
+              <!-- 앞바퀴 700x28c 실측 비율 (wheelbase 986mm -> hub=271.3,135.4, r=64.6) -->
+              <circle cx="271.3" cy="135.4" r="64.6" fill="none" stroke="#475569" stroke-width="4.5"/>
+              <circle cx="271.3" cy="135.4" r="59.6" fill="none" stroke="#64748b" stroke-width="1.2"/>
+              <circle cx="271.3" cy="135.4" r="53.5" fill="none" stroke="#1e293b" stroke-width="1"/>
               <circle cx="271.3" cy="135.4" r="4" fill="#94a3b8"/>
               <!-- 프레임 (54사이즈 실측 지오메트리) -->
               <!-- 체인스테이 410mm -->
@@ -1192,6 +1192,7 @@
       if (hp !== null) {
         const [min, max] = r.hipMin;
         if (hp < min) { barDir = -1; barMm = 10; cleatDir = -1; cards.push({ t: '고관절 (최소 굴곡)', s: '좁음', c: 'rose', v: `${hp.toFixed(1)}°`, rng: `${min}°~${max}°`, tip: '핸들바를 높이거나 안장을 전진해 고관절 공간을 열어주세요.' }); }
+        else if (hp > max) cards.push({ t: '고관절 (최소 굴곡)', s: '여유', c: 'sky', v: `${hp.toFixed(1)}°`, rng: `${min}°~${max}°`, tip: '골반 각도에 여유가 충분합니다. 호흡과 힘 전달이 편안한 상태이며, 원하시면 핸들바를 조금 낮춰 에어로 포지션을 시도해 볼 수 있습니다.' });
         else cards.push({ t: '고관절 (최소 굴곡)', s: '적정', c: 'emerald', v: `${hp.toFixed(1)}°`, rng: `${min}°~${max}°`, tip: '상사점에서 고관절이 원활하게 열려 호흡과 파워 전달이 좋습니다.' });
       }
       if (tr !== null) {
@@ -1215,6 +1216,34 @@
 
       if (!cards.length) return `<div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-slate-300 text-center">측정된 데이터가 부족합니다. 영상을 재생해 각도를 먼저 측정해 주세요.</div>`;
 
+      const presetLabel = FIT_PRESETS[currentPresetKey].label;
+      const saddleHeightSummary = saddleYDir === 0
+        ? '현재 무릎과 고관절 각도 기준으로 안장 높이는 큰 문제 없이 유지하셔도 좋습니다.'
+        : (saddleYDir < 0
+            ? `무릎 최대 이완각 기준으로 안장을 약 +${saddleMm}mm 높이는 것을 권장합니다.`
+            : `무릎 최대 이완각 기준으로 안장을 약 -${saddleMm}mm 낮추는 것을 권장합니다.`);
+      const saddleForeAftSummary = saddleXDir === 0
+        ? '현재 상체·고관절 각도와 KOPS 기준으로 안장 앞뒤 위치는 균형 잡혀 있습니다.'
+        : (saddleXDir > 0
+            ? '크랭크 9시 KOPS가 뒤쪽입니다. 안장을 앞으로(전진) 5~10mm 이동해 보세요.'
+            : '크랭크 9시 KOPS가 앞쪽입니다. 안장을 뒤로(후퇴) 5~10mm 이동해 보세요.');
+      const cleatSummary = (hp !== null && hp < r.hipMin[0]) || (stats.ankle.min !== Infinity && (stats.ankle.max - stats.ankle.min) > 22)
+        ? '고관절이 접히거나 발목 신전(까치발)이 큰 편입니다. 클릿을 신발 뒤쪽(미드풋 방향)으로 3~5mm 이동하면 종아리·발목 부담을 줄이고 상사점 고관절 여유를 확보하는 데 도움이 됩니다.'
+        : '현재 발목과 고관절 움직임 기준으로 클릿 앞뒤 위치는 무난합니다. 장거리 피로 시 2~3mm 후퇴(미드풋)를 고려해 보세요.';
+
+      const integratedCard = `
+        <div class="p-4 rounded-xl border border-sky-500/40 bg-sky-950/25 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white">종합 세팅 추천 (고관절 × 상체 각도 기준)</span>
+            <span class="text-[11px] font-semibold text-sky-300">${presetLabel} · 통합 가이드</span>
+          </div>
+          <ul class="text-slate-200 leading-relaxed space-y-1 text-[11px]">
+            <li>• <b>안장 높낮이:</b> ${saddleHeightSummary}</li>
+            <li>• <b>안장 앞뒤 위치:</b> ${saddleForeAftSummary}</li>
+            <li>• <b>클릿 앞뒤 세팅:</b> ${cleatSummary}</li>
+          </ul>
+        </div>`;
+
       const cmap = { emerald: 'border-emerald-500/40 bg-emerald-950/25 text-emerald-300', amber: 'border-amber-500/40 bg-amber-950/25 text-amber-300', rose: 'border-rose-500/40 bg-rose-950/25 text-rose-300', sky: 'border-sky-500/40 bg-sky-950/25 text-sky-300' };
       const toggleBtn = `
         <div class="flex justify-end">
@@ -1231,7 +1260,7 @@
               <span class="text-[11px] font-mono">${c.v} (권장 ${c.rng}) · ${c.s}</span>
             </div>
             <p class="text-slate-200 leading-relaxed">${c.tip}</p>
-          </div>`).join('');
+          </div>`).join('') + integratedCard;
     }
 
     function buildPedalEfficiencyHTML() {
